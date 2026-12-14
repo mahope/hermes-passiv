@@ -1,0 +1,631 @@
+{
+  "schema_version": 2,
+  "iso_week": "2026-51",
+  "generated_at": "2026-12-14T06:01:50+00:00",
+  "health": {
+    "status": "partial",
+    "kv": true,
+    "traffic_status": "partial",
+    "visits_2d": 12,
+    "downloads_2d": 6,
+    "waitlist": 0,
+    "scans": 68
+  },
+  "traffic": {
+    "available": true,
+    "status": "partial",
+    "unique_status": "ok",
+    "window_days": 7,
+    "visits": null,
+    "domains": {
+      "cleancopy.tools": {
+        "status": "ok",
+        "visits": 11,
+        "top_paths": [
+          {
+            "path": "/",
+            "visits": 10
+          },
+          {
+            "path": "/da/blog/byg-en-html-til-markdown-konverter",
+            "visits": 1
+          }
+        ]
+      },
+      "deskuptime.com": {
+        "status": "ok",
+        "visits": 1,
+        "top_paths": [
+          {
+            "path": "/tools",
+            "visits": 1
+          }
+        ]
+      },
+      "bugbottle.dev": {
+        "status": "unknown",
+        "visits": null,
+        "top_paths": []
+      },
+      "mahope.tools": {
+        "status": "ok",
+        "visits": 43,
+        "top_paths": [
+          {
+            "path": "/scan",
+            "visits": 5
+          },
+          {
+            "path": "/blog/copy-clean-text-from-website",
+            "visits": 4
+          },
+          {
+            "path": "/blog/paste-into-obsidian-clean-markdown",
+            "visits": 3
+          },
+          {
+            "path": "/blog/website-metadata-checker",
+            "visits": 3
+          },
+          {
+            "path": "/color-blindness-simulator",
+            "visits": 3
+          },
+          {
+            "path": "/",
+            "visits": 2
+          },
+          {
+            "path": "/blog/accessibility-audit-cost",
+            "visits": 2
+          },
+          {
+            "path": "/blog/copy-table-website-to-google-sheets",
+            "visits": 2
+          }
+        ]
+      }
+    },
+    "downloads": null,
+    "download_domains": {
+      "cleancopy.tools": {
+        "status": "ok",
+        "visits": 19,
+        "top_downloads": [
+          {
+            "file": "clean-copy-v1.5.3.zip",
+            "visits": 10
+          },
+          {
+            "file": "clean-copy-firefox-v1.5.4.zip",
+            "visits": 8
+          },
+          {
+            "file": "clean-copy-obsidian-v1.0.11.zip",
+            "visits": 1
+          }
+        ]
+      },
+      "deskuptime.com": {
+        "status": "ok",
+        "visits": 0,
+        "top_downloads": []
+      },
+      "bugbottle.dev": {
+        "status": "unknown",
+        "visits": null,
+        "top_downloads": []
+      },
+      "mahope.tools": {
+        "status": "ok",
+        "visits": 34,
+        "top_downloads": [
+          {
+            "file": "eaa_scanner-1.2.0-py3-none-any.whl",
+            "visits": 4
+          },
+          {
+            "file": "eaa-scan-github-action.yml",
+            "visits": 3
+          },
+          {
+            "file": "eaa-scanner-README.md",
+            "visits": 3
+          },
+          {
+            "file": "site-icons/site_icons.py",
+            "visits": 3
+          },
+          {
+            "file": "build-your-first-chrome-extension.epub",
+            "visits": 2
+          },
+          {
+            "file": "eaa-shopify.epub",
+            "visits": 2
+          },
+          {
+            "file": "gdpr-for-agencies.epub",
+            "visits": 2
+          },
+          {
+            "file": "nis2-for-agencies.epub",
+            "visits": 2
+          }
+        ]
+      }
+    },
+    "top_paths": [
+      {
+        "path": "/",
+        "visits": 12
+      },
+      {
+        "path": "/scan",
+        "visits": 5
+      },
+      {
+        "path": "/blog/copy-clean-text-from-website",
+        "visits": 4
+      },
+      {
+        "path": "/blog/paste-into-obsidian-clean-markdown",
+        "visits": 3
+      },
+      {
+        "path": "/blog/website-metadata-checker",
+        "visits": 3
+      },
+      {
+        "path": "/color-blindness-simulator",
+        "visits": 3
+      },
+      {
+        "path": "/blog/accessibility-audit-cost",
+        "visits": 2
+      },
+      {
+        "path": "/blog/copy-table-website-to-google-sheets",
+        "visits": 2
+      }
+    ],
+    "ranking_paths": {
+      "cleancopy.tools": {
+        "/": 11,
+        "/da/blog/byg-en-html-til-markdown-konverter": 1,
+        "/blog/building-html-to-markdown-converter": 1,
+        "/url-to-markdown": 1
+      },
+      "deskuptime.com": {
+        "/tools": 1
+      },
+      "mahope.tools": {
+        "/": 2,
+        "/blog/copy-table-website-to-google-sheets": 1,
+        "/blog/find-all-pages-on-a-website": 2,
+        "/blog/paste-without-formatting-chrome": 1,
+        "/blog/website-metadata-checker": 3,
+        "/books": 1,
+        "/wordpress-plugin": 1,
+        "/blog/accessibility-audit-cost": 2,
+        "/blog/free-eaa-statement-generators": 1,
+        "/blog/post-deploy-smoke-tests-static-sites": 1,
+        "/color-blindness-simulator": 3,
+        "/nis2-gap-assessment-da": 1,
+        "/blog/eaa-enforcement-2026": 1,
+        "/da": 1,
+        "/compliance-guide": 1,
+        "/page-profile": 1,
+        "/blog/copy-clean-text-from-website": 3,
+        "/blog/paste-into-obsidian-clean-markdown": 3,
+        "/da/blog/dbbaftale-webbureau": 1,
+        "/blog/eaa-accessibility-checklist": 1,
+        "/blog": 1,
+        "/compliance-report": 1,
+        "/free-tools": 1,
+        "/guides": 1,
+        "/scan": 5,
+        "/terms": 1,
+        "/blog/website-page-size-checker": 1,
+        "/da/blog/eaa-frist-hvad-nu": 2,
+        "/da/blog/magento-tilgaengelighed-eaa": 2,
+        "/guides/webflow-accessibility-check": 1,
+        "/privacy": 1
+      }
+    },
+    "top_downloads": [
+      {
+        "file": "clean-copy-v1.5.3.zip",
+        "hits": 10
+      },
+      {
+        "file": "clean-copy-firefox-v1.5.4.zip",
+        "hits": 8
+      },
+      {
+        "file": "eaa_scanner-1.2.0-py3-none-any.whl",
+        "hits": 4
+      },
+      {
+        "file": "eaa-scan-github-action.yml",
+        "hits": 3
+      },
+      {
+        "file": "eaa-scanner-README.md",
+        "hits": 3
+      },
+      {
+        "file": "site-icons/site_icons.py",
+        "hits": 3
+      },
+      {
+        "file": "build-your-first-chrome-extension.epub",
+        "hits": 2
+      },
+      {
+        "file": "eaa-shopify.epub",
+        "hits": 2
+      }
+    ],
+    "sales": {
+      "available": false,
+      "status": "unknown"
+    },
+    "waitlist": 0,
+    "licenses_issued": null,
+    "ai_asks": null,
+    "scans": 68,
+    "checkout": {
+      "status": "ok",
+      "reason": null,
+      "window_days": 7,
+      "tracked_since": "2026-09-27",
+      "clicks": 0,
+      "domains": {
+        "cleancopy.tools": {
+          "status": "ok",
+          "clicks": 0
+        },
+        "deskuptime.com": {
+          "status": "ok",
+          "clicks": 0
+        },
+        "bugbottle.dev": {
+          "status": "ok",
+          "clicks": 0
+        },
+        "mahope.tools": {
+          "status": "ok",
+          "clicks": 0
+        }
+      },
+      "pages": [],
+      "offer_clicks": 0,
+      "other_clicks": 0,
+      "tracked_days": 7,
+      "untracked_days": 0,
+      "last_click_day": null
+    },
+    "ranking": {
+      "basis": "unknown",
+      "basis_reason": "bugbottle.dev har ikke et verificeret datagrundlag i de seneste syv fulde dage, så ingen side kan kaldes mest besøgt",
+      "period": {
+        "days": 7,
+        "kind": "last_7_full_days",
+        "start": "2026-12-07",
+        "end": "2026-12-13"
+      },
+      "thresholds": {
+        "min_total_pageviews": 30,
+        "min_pageviews_per_domain": 5
+      },
+      "total_pageviews": 55,
+      "observed_pageviews": 63,
+      "constant_pageviews": 8,
+      "constant_paths": {
+        "mahope.tools": [
+          "/blog",
+          "/blog/accessibility-audit-cost",
+          "/blog/paste-without-formatting-chrome",
+          "/guides/webflow-accessibility-check",
+          "/nis2-gap-assessment-da",
+          "/privacy",
+          "/terms"
+        ]
+      },
+      "ranked_domains": [],
+      "ranked_offer_pages": [],
+      "domains_below_threshold": [
+        {
+          "domain": "deskuptime.com",
+          "visits": 1,
+          "reason": "under 5 verificerede pageviews"
+        },
+        {
+          "domain": "bugbottle.dev",
+          "visits": null,
+          "reason": "ukendt datagrundlag i perioden"
+        }
+      ],
+      "fallback": {
+        "kind": "core_product_pages_and_visible_offers",
+        "is_traffic_ranking": false,
+        "reason": "bugbottle.dev har ikke et verificeret datagrundlag i de seneste syv fulde dage, så ingen side kan kaldes mest besøgt",
+        "core_pages": [
+          {
+            "product": "page-profile-pro",
+            "domain": "mahope.tools",
+            "route": "/page-profile",
+            "source": "site/page-profile.html",
+            "why": "Page Profiles eneste produktside med gratis/Pro-sammenligning"
+          }
+        ],
+        "offer_pages": [
+          {
+            "domain": "mahope.tools",
+            "route": "/blog/check-url-redirect-chain",
+            "products": [
+              "page-profile-pro"
+            ],
+            "price": "$19/år"
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/blog/open-graph-checker",
+            "products": [
+              "page-profile-pro"
+            ],
+            "price": "$19/år"
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/da/blog/open-graph-tjekker-guide",
+            "products": [
+              "page-profile-pro"
+            ],
+            "price": "$19/år"
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/da/blog/tjek-url-redirect-kaede",
+            "products": [
+              "page-profile-pro"
+            ],
+            "price": "$19/år"
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/da/page-profile",
+            "products": [
+              "page-profile-pro"
+            ],
+            "price": "$19/år"
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/da/support",
+            "products": [
+              "support-mahope-oss"
+            ],
+            "price": "fra 10 kr."
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/page-profile",
+            "products": [
+              "page-profile-pro"
+            ],
+            "price": "$19/år"
+          },
+          {
+            "domain": "mahope.tools",
+            "route": "/support",
+            "products": [
+              "support-mahope-oss"
+            ],
+            "price": "fra 10 kr."
+          }
+        ]
+      }
+    }
+  },
+  "npm": {
+    "@mahope/clean-copy": {
+      "downloads": 8,
+      "note": null
+    },
+    "@mahope/deskuptime": {
+      "downloads": 9,
+      "note": null
+    },
+    "@mahope/transmute": {
+      "downloads": 8,
+      "note": null
+    },
+    "@mahope/eucomply-scanner": {
+      "downloads": 8,
+      "note": null
+    },
+    "@mahope/passiv-mcp": {
+      "downloads": 7,
+      "note": null
+    },
+    "@mahope/cookie-consent-banner": {
+      "downloads": 7,
+      "note": null
+    },
+    "bugbottle": {
+      "downloads": 91,
+      "note": null
+    }
+  },
+  "github": {
+    "mahope/eucomply-scanner": {
+      "product": "EUComply",
+      "open_issues": 2,
+      "pushed_at": "2026-11-22T15:14:31Z",
+      "stars": 0,
+      "latest_release": "v1.0.1",
+      "latest_release_at": "2026-09-07T18:23:15Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 0
+    },
+    "mahope/clean-copy": {
+      "product": "Clean Copy",
+      "open_issues": 1,
+      "pushed_at": "2026-09-25T06:34:16Z",
+      "stars": 0,
+      "latest_release": "v1.5.2",
+      "latest_release_at": "2026-08-24T21:31:36Z",
+      "latest_release_downloads": 5,
+      "release_downloads_total": 20
+    },
+    "mahope/clean-copy-cli": {
+      "product": "Clean Copy",
+      "open_issues": 2,
+      "pushed_at": "2026-09-07T18:19:13Z",
+      "stars": 1,
+      "latest_release": "v1.5.3",
+      "latest_release_at": "2026-09-07T18:24:30Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 32
+    },
+    "mahope/clean-copy-firefox": {
+      "product": "Clean Copy",
+      "open_issues": 1,
+      "pushed_at": "2026-11-02T09:46:58Z",
+      "stars": 0,
+      "latest_release": "v1.5.2-fx",
+      "latest_release_at": "2026-08-24T21:31:42Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 0
+    },
+    "mahope/clean-copy-vscode": {
+      "product": "Clean Copy",
+      "open_issues": 0,
+      "pushed_at": "2026-11-02T09:47:20Z",
+      "stars": 0,
+      "latest_release": "v1.0.0",
+      "latest_release_at": "2026-08-25T06:26:01Z",
+      "latest_release_downloads": 3,
+      "release_downloads_total": 3
+    },
+    "mahope/clean-copy-obsidian": {
+      "product": "Clean Copy",
+      "open_issues": 1,
+      "pushed_at": "2026-11-02T10:18:05Z",
+      "stars": 0,
+      "latest_release": "1.0.12",
+      "latest_release_at": "2026-11-02T10:18:19Z",
+      "latest_release_downloads": 5,
+      "release_downloads_total": 57
+    },
+    "mahope/deskuptime": {
+      "product": "DeskUptime",
+      "open_issues": 0,
+      "pushed_at": "2026-09-29T20:03:27Z",
+      "stars": 0,
+      "latest_release": "v0.2.8",
+      "latest_release_at": "2026-09-07T18:23:15Z",
+      "latest_release_downloads": 6,
+      "release_downloads_total": 193
+    },
+    "mahope/transmute": {
+      "product": "Transmute",
+      "open_issues": 0,
+      "pushed_at": "2026-11-22T16:02:33Z",
+      "stars": 0,
+      "latest_release": "v0.2.1",
+      "latest_release_at": "2026-09-07T18:23:15Z",
+      "latest_release_downloads": 5,
+      "release_downloads_total": 13
+    },
+    "mahope/bugbottle": {
+      "product": "BugBottle",
+      "open_issues": 62,
+      "pushed_at": "2026-12-11T20:07:40Z",
+      "stars": 2,
+      "latest_release": "v1.1.0",
+      "latest_release_at": "2026-10-25T18:54:24Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 0
+    },
+    "mahope/bugbottle-wordpress": {
+      "product": "BugBottle",
+      "open_issues": 1,
+      "pushed_at": "2026-09-08T11:37:06Z",
+      "stars": 0,
+      "latest_release": "v1.0.0",
+      "latest_release_at": "2026-09-08T11:37:33Z",
+      "latest_release_downloads": 5,
+      "release_downloads_total": 15
+    },
+    "mahope/bugbottle-action": {
+      "product": "BugBottle",
+      "open_issues": 0,
+      "pushed_at": "2026-09-07T11:48:06Z",
+      "stars": 0,
+      "latest_release": "v1.0.2",
+      "latest_release_at": "2026-08-25T23:17:22Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 0
+    },
+    "mahope/hermes-passiv": {
+      "product": "mahope.tools",
+      "open_issues": 6,
+      "pushed_at": "2026-12-11T05:36:55Z",
+      "stars": 0,
+      "latest_release": "eaa-scanner-desktop-v1.3.3",
+      "latest_release_at": "2026-08-25T17:11:43Z",
+      "latest_release_downloads": 29,
+      "release_downloads_total": 46
+    },
+    "mahope/passiv-mcp": {
+      "product": "mahope.tools",
+      "open_issues": 2,
+      "pushed_at": "2026-09-07T18:19:33Z",
+      "stars": 0,
+      "latest_release": "v1.2.1",
+      "latest_release_at": "2026-09-07T18:23:22Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 0
+    },
+    "mahope/cookie-consent-banner": {
+      "product": "mahope.tools",
+      "open_issues": 2,
+      "pushed_at": "2026-09-07T18:19:37Z",
+      "stars": 0,
+      "latest_release": "v1.0.1",
+      "latest_release_at": "2026-09-07T18:23:24Z",
+      "latest_release_downloads": 0,
+      "release_downloads_total": 0
+    }
+  },
+  "bugreports": {
+    "available": true,
+    "last_week": 0,
+    "stored_total": 0,
+    "by_host": {},
+    "by_type": {}
+  },
+  "uptime": {
+    "conclusion": "success",
+    "created_at": "2026-11-28T21:20:41Z",
+    "url": "https://github.com/mahope/deskuptime/actions/runs/46191104901",
+    "runs_last_week": 0,
+    "failures_last_week": 0
+  },
+  "links": {
+    "available": true,
+    "broken_total": 0,
+    "by_domain": {
+      "cleancopy.tools": 0,
+      "deskuptime.com": 0,
+      "bugbottle.dev": 0,
+      "mahope.tools": 0
+    },
+    "html_total": 337
+  },
+  "errors": [],
+  "ranking_basis": "unknown"
+}
