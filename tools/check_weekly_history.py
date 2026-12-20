@@ -91,6 +91,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORT_DIR = ROOT / "reports" / "weekly"
 WRITER = ROOT / "tools" / "weekly_report.py"
 INVENTORY = ROOT / "tools" / "route_inventory.json"
+UNAVAILABLE = ROOT / "tools" / "unavailable_routes.json"
 TOOLS = ROOT / "tools"
 
 # Blokke `collect_all()` skriver altid, fordi `soft()` lægger nøglen ind selv om
@@ -140,7 +141,42 @@ def published_routes() -> set[str] | None:
         for route in value:
             if isinstance(route, str):
                 routes.add(route.split("?")[0].split("#")[0].rstrip("/") or "/")
-    return routes or None
+    if not routes:
+        return None
+    return routes | withdrawn_routes()
+
+
+def withdrawn_routes(path: Path | None = None) -> set[str]:
+    """Ruter vi stadig serverer, men har taget ud af sitemap og inventar.
+
+    `tools/unavailable_routes.json` er registret for sider, hvis eneste
+    handling er slukket: de får `noindex,follow` og forsvinder fra de
+    genererede lister (og dermed fra inventaret), men *selve siden bliver
+    liggende*, fordi artikler på begge sprog linker til den. Målt 20/12:
+    `2026-50.json` havde 2 besøg på `/da/compliance-ai` — en side der findes i
+    `site/da/compliance-ai.html` og serveres, så besøget er en læser der fulgte
+    et link, ikke en selftest. Regel 5 skal fange ruter der *slet ikke findes*.
+
+    Kun en række hvis `page` findes i repoet tæller: en rute uden side kan
+    ikke serveres, og så er den stadig syntetisk. Kan registret ikke læses,
+    tæller intet herfra — porten bliver strengere, aldrig mildere.
+    """
+    try:
+        raw = json.loads((path or UNAVAILABLE).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    rows = raw.get("routes") if isinstance(raw, dict) else None
+    out: set[str] = set()
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, dict):
+            continue
+        route, page = row.get("route"), row.get("page")
+        if not isinstance(route, str) or not route.startswith("/"):
+            continue
+        if not isinstance(page, str) or not (ROOT / page).is_file():
+            continue
+        out.add(route.split("?")[0].split("#")[0].rstrip("/") or "/")
+    return out
 
 
 def own_probe_source(route: str) -> str | None:
@@ -299,8 +335,12 @@ def self_test() -> int:
         else:
             failed.append(f"{navn} (forventede {rule!r}, fik {problems})")
 
-    def kontrol(betingelse: bool, navn: str, detalje: object = "") -> None:
-        """En kontrol uden fejlform — bruges når det er *evnen* der dømmes."""
+    def kontrol(navn: str, betingelse: bool, detalje: object = "") -> None:
+        """En kontrol uden fejlform — bruges når det er *evnen* der dømmes.
+
+        Navnet først, som alle kald skriver det. Med `betingelse` først var
+        navnet (en ikke-tom tekst) betingelsen, så hver kontrol var grøn.
+        """
         nonlocal passed
         if betingelse:
             passed += 1
@@ -452,6 +492,33 @@ def self_test() -> int:
                 "top_paths": [{"path": route, "visits": 42}]}})
             expect(clean(), "kan kun være vores egen",
                    f"streng i et test, ikke en rute vi sender: {route}")
+
+        # 7h. En side vi har taget ud af sitemap, men stadig serverer
+        #     (`tools/unavailable_routes.json`), er en rigtig rute: et besøg
+        #     der er et link fulgt fra en artikel. Positiv kontrol på det
+        #     rigtige register, og to negative: en registerrække uden side, og
+        #     et register der ikke kan læses, må ikke gøre noget grønt.
+        tilbagetrukne = withdrawn_routes()
+        kontrol("de tilbagetrukne ruter kan måles fra registret",
+                "/da/compliance-ai" in tilbagetrukne, sorted(tilbagetrukne))
+        write(target, {**good, "traffic": {
+            "top_paths": [{"path": "/da/compliance-ai", "visits": 2}]}})
+        if [p for p in clean() if "ikke blandt de" in p]:
+            failed.append("en serveret, tilbagetrukket rute blev markeret som syntetisk")
+        else:
+            passed += 1
+        falsk = REPORT_DIR / "9999-01-register.tmp"
+        try:
+            write(falsk, {"routes": [{"route": "/oxloop-selftest",
+                                      "page": "site/findes-ikke-selftest.html"}]})
+            kontrol("en registerrække uden side tæller ikke som rute",
+                    "/oxloop-selftest" not in withdrawn_routes(falsk),
+                    sorted(withdrawn_routes(falsk)))
+            falsk.write_text("{ikke json", encoding="utf-8")
+            kontrol("et ulæseligt register tæller ingen ruter",
+                    withdrawn_routes(falsk) == set(), sorted(withdrawn_routes(falsk)))
+        finally:
+            falsk.unlink(missing_ok=True)
 
         # 7d. Besøgstallet skal stå i beskeden, ellers kan en læser ikke se
         #      hvor meget af ranglisten der står på spil.

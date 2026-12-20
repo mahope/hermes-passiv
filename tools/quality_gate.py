@@ -1491,6 +1491,9 @@ STEPS: tuple[Step, ...] = (
             # inventaret er ikke længere bare en valgfri målekilde: en push der
             # kun tilføjer en rute til det skal kunne rødme porten.
             "tools/route_inventory.json",
+            # Sider der stadig serveres, men er taget ud af inventaret
+            # (`noindex`), er også rigtige ruter for regel 5.
+            "tools/unavailable_routes.json",
         ),
     ),
     Step(
@@ -1502,6 +1505,7 @@ STEPS: tuple[Step, ...] = (
             "tools/weekly_report.py",
             "reports/weekly/*.json",
             "tools/route_inventory.json",
+            "tools/unavailable_routes.json",
         ),
     ),
     # Opgave 36: uge 40 skrev `api/stats: name 'count' is not defined` i sin
