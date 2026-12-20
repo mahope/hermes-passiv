@@ -284,6 +284,8 @@ on:
       - 'tools/test_weekly_report.py'
       - 'tools/test_deploy_workflow.py'
       - 'tests/stripe-worker.test.mjs'
+      - 'tools/test_umami_tag.py'
+      - 'tests/site-events.test.mjs'
       # Gatestrækket `eaa-action` dømmer `action.yml`, workflow-skabelonen og
       # salgssiden, og kører CLI'en for rigtigt. Ude af filteret kunne en push,
       # der kun laver actionen om — altså præcis den push der ændrer på hvad
