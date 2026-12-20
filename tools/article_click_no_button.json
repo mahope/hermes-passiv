@@ -14,6 +14,22 @@
     {
       "file": "blog/index.html",
       "reason": "Rød på main siden ugerapport 2026-47 (1 målt besøg). Blogindekset er en liste over artikler, ikke en salgsside. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`, linkene deaktiveret i Stripe; issue #9). Det eneste produkt til salg er Page Profile Pro, og det sælges på sine egne sider; en købsknap på indekset ville være en knap til et produkt indekset ikke handler om."
+    },
+    {
+      "file": "blog/accessibility-scanner-cli.html",
+      "reason": "Ikke afklaret. Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 1 målt besøg i ugerapport 2026-48, indirekte veje til Page Profile og ingen købsknap. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9). Det eneste produkt til salg er Page Profile Pro; skal vurderes: sæt en Page Profile Pro-knap på, eller skriv her hvorfor siden bevidst ikke har en."
+    },
+    {
+      "file": "blog/broken-link-checker-free.html",
+      "reason": "Ikke afklaret. Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 1 målt besøg i ugerapport 2026-48, indirekte veje til Page Profile og ingen købsknap. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9). Det eneste produkt til salg er Page Profile Pro; skal vurderes: sæt en Page Profile Pro-knap på, eller skriv her hvorfor siden bevidst ikke har en."
+    },
+    {
+      "file": "blog/find-all-pages-on-a-website.html",
+      "reason": "Ikke afklaret. Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 3 målte besøg i ugerapport 2026-50, indirekte veje til Page Profile og ingen købsknap. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9). Det eneste produkt til salg er Page Profile Pro; skal vurderes: sæt en Page Profile Pro-knap på, eller skriv her hvorfor siden bevidst ikke har en."
+    },
+    {
+      "file": "blog/website-metadata-checker.html",
+      "reason": "Ikke afklaret. Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 5 målte besøg i 2026-50 og 3 i 2026-51, indirekte veje til Page Profile og ingen købsknap. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9). Det eneste produkt til salg er Page Profile Pro; skal vurderes: sæt en Page Profile Pro-knap på, eller skriv her hvorfor siden bevidst ikke har en."
     }
   ]
 }

@@ -58,6 +58,18 @@
     {
       "route": "/palette-generator",
       "reason": "Gratis paletgenerator. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`, linkene deaktiveret i Stripe; issue #9). Pro-noten er fjernet."
+    },
+    {
+      "route": "/books/compliance-bundle",
+      "reason": "Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 2 målte besøg i ugerapport 2026-50 og ingen købsknap. De seks e-bøger i bundlen er gratis (CC BY-NC 4.0), og den betalte bundle er fjernet. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9)."
+    },
+    {
+      "route": "/books/eaa-shopify",
+      "reason": "Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 2 målte besøg i ugerapport 2026-50 og ingen købsknap. E-bogen er gratis som EPUB (CC BY-NC 4.0). Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9)."
+    },
+    {
+      "route": "/da/guides",
+      "reason": "Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 2 målte besøg i ugerapport 2026-50 og ingen købsknap. Siden er en oversigt over danske guides, ikke en salgsside. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9)."
     }
   ]
 }
