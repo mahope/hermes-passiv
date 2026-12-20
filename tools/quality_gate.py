@@ -138,6 +138,29 @@ STEPS: tuple[Step, ...] = (
             "tools/weekly_report.py",
         ),
     ),
+    # 20/12-2026: besøgsstatistikken er selvhostet Umami med ét website-id pr.
+    # domæne. Testen beviser tagget og CSP'en; uden `build_sites.py` i filteret
+    # kunne et id, der kun flyttes i manifestet, springe prøven over.
+    Step(
+        id="umami-tag-tests",
+        argv=("python3", "tools/test_umami_tag.py"),
+        inputs=(
+            "tools/test_umami_tag.py",
+            "build_sites.py",
+            "site/site-events.js",
+        ),
+    ),
+    # Hændelsesfilen (udgående links, filhentninger, formularer) køres i en vm
+    # mod en håndlavet DOM: navnene skal være dem historikken er importeret
+    # under, og filen må aldrig kaste, heller ikke når Umami er blokeret.
+    Step(
+        id="site-events-tests",
+        argv=("node", "tests/site-events.test.mjs"),
+        inputs=(
+            "tests/site-events.test.mjs",
+            "site/site-events.js",
+        ),
+    ),
     Step(
         id="seo",
         argv=("python3", "tools/seo_check.py"),
