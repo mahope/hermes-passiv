@@ -69,7 +69,7 @@ class UmamiTagTests(unittest.TestCase):
                 tags = SCRIPT_RE.findall(out)
                 self.assertEqual(len(tags), 1, out)
                 self.assertIn(f'data-website-id="{website_id}"', tags[0])
-                self.assertIn(f'data-domains="{domain}"', tags[0])
+                self.assertIn(f'data-domains="{domain},www.{domain}"', tags[0])
                 self.assertIn("defer", tags[0])
                 # Tagget ligger i <head>, foran den afsluttende </head>.
                 self.assertLess(out.index("s.js"), out.index("</head>"))

@@ -1078,7 +1078,7 @@ def add_umami(site: Site, html: str) -> str:
         return html
     tags = (f"<script>\n{UMAMI_BEFORE_SEND}\n</script>\n"
             f'<script defer src="{UMAMI_HOST}/s.js" data-website-id="{website_id}" '
-            f'data-domains="{site.domain}" data-before-send="umamiBeforeSend"></script>\n'
+            f'data-domains="{site.domain},www.{site.domain}" data-before-send="umamiBeforeSend"></script>\n'
             f'<script defer src="{UMAMI_EVENTS_SRC}"></script>\n')
     return insert_before_end_tag(html, "head", tags)
 
