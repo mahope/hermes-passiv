@@ -10,7 +10,10 @@
     "site/thanks.html",
     "site/support.html",
     "site/da/support.html",
-    "site/terms/index.html"
+    "site/terms/index.html",
+    "site/da/terms/index.html",
+    "site/clean-copy.html",
+    "site/da/clean-copy.html"
   ],
   "products": {
     "clean-copy-pro": {

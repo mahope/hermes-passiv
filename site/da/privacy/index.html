@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privatlivspolitik</title>
+<meta name="description" content="Privatlivspolitik for produkter og websites fra Mahope Tools: hvad vi gemmer, hvor længe og hvorfor.">
+<link rel="canonical" href="https://mahope.tools/da/privacy/">
+<link rel="alternate" hreflang="en" href="https://mahope.tools/privacy/">
+<link rel="alternate" hreflang="da" href="https://mahope.tools/da/privacy/">
+<style>
+  :root{--bg:#0f1220;--card:#181c2f;--text:#e8eaf2;--muted:#9aa1b5;--accent:#6ea8fe;--border:#2a2f4a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+  .container{max-width:760px;margin:0 auto;padding:48px 24px 80px}
+  h1{font-size:2rem;margin:0 0 8px} h2{font-size:1.25rem;margin-top:40px;color:var(--accent)}
+  a{color:var(--accent)} p,li{color:var(--text)} .muted{color:var(--muted)}
+  header{padding:16px 24px;border-bottom:1px solid var(--border)}
+  footer{border-top:1px solid var(--border);margin-top:64px;padding:24px;text-align:center;color:var(--muted);font-size:.9em}
+</style>
+</head>
+<body>
+<header><a href="/da/" style="color:var(--text);text-decoration:none;font-weight:600;">Mahope Tools</a></header>
+<div class="container">
+
+<h1>Privatlivspolitik</h1>
+<p class="muted">Senest opdateret: 22. december 2026</p>
+
+<p>Politikken dækker de sites, vi driver: <a href="https://mahope.tools">mahope.tools</a>,
+<a href="https://cleancopy.tools">cleancopy.tools</a> og
+<a href="https://deskuptime.com">deskuptime.com</a>, og de produkter, vi udgiver
+derfra: Clean Copy (udvidelser til Chrome og Firefox samt plugin til Obsidian), DeskUptime
+(desktop-app og kommandolinjeværktøj), Page Profile, EAA-tilgængelighedsscanneren og Site Icons.
+<code>bugbottle.dev</code> bygges og hostes for sig selv og har sin egen politik.</p>
+
+<p>Sites og produkter drives af Mahope, CVR 39413892, Danmark, som er ansvarlig
+for de data, der er beskrevet her. Mahoje er et brand under Mahope.</p>
+
+<h2>Kort fortalt</h2>
+<ul>
+<li>Ingen konti, ingen cookies og ingen sporing på tværs af websites. Besøg tælles med Umami, som vi selv hoster på vores egen server i EU, uden cookies.</li>
+<li>Værktøjerne kører på din maskine. Det, du scanner, kopierer eller renser, bliver hos dig.</li>
+<li>Det, vi gemmer, står nedenfor, sammen med hvor længe vi gemmer det.</li>
+<li>Vi ser aldrig dine kortoplysninger. Dem håndterer Stripe.</li>
+</ul>
+
+<h2>Sidevisninger</h2>
+<p>Hver side lægger én til en anonym tæller for sidens egen adresse. Tællingen
+indeholder ingen IP-adresse, ingen cookie og intet id, der følger dig til et andet
+site, så vi kan ikke se, hvem du er. De samlede tællere for sider og hændelser
+udløber efter 90 dage.</p>
+<p>For at holde tælleren ærlig gemmer vi en kortlivet hash af forespørgslen, så vi
+kan begrænse antallet af kald. Den slettes efter to timer og bruges ikke til
+andet. Sender din browser <code>Do&nbsp;Not&nbsp;Track: 1</code>, kasseres
+forespørgslen, før noget bliver skrevet.</p>
+<p>Vi tæller også besøg med <a href="https://umami.is">Umami</a>, som vi selv hoster på
+vores egen server i EU på <code>stats.mahoje.dk</code>. Den sætter ingen cookies, gemmer
+ingen IP-adresse og indeholder ingen persondata. Vi ser kun samlede tal: hvilke sider der
+bliver læst, hvor besøgende kom fra, og land, browser og enhedstype. Ingen data
+deles med eller sælges til andre.</p>
+<p>Kommer du via et link med kampagnemærker (<code>utm_source</code> og lignende),
+gemmer din browser mærkerne i <code>sessionStorage</code>, til du lukker fanen. Klikker
+du derefter på en købsknap, følger mærkerne og sidens navn med til Stripe, og vi gemmer
+dem med ordren, så vi kan se, hvilken kampagne der førte til et salg. De beskriver
+linket, ikke dig. Har du slået <code>Do&nbsp;Not&nbsp;Track</code> eller Global Privacy
+Control til, sker intet af det.</p>
+
+<h2>Ventelister og mail</h2>
+<p>Skriver du dig på en venteliste, gemmer vi den mailadresse, du skriver, og den
+side, du skrev dig op fra. Adressen er nøglen, så to tilmeldinger giver ikke to
+poster. Posterne udløber efter 365 dage. Vi bruger kun listen til at fortælle dig,
+når det, du bad om, er klar.</p>
+<p>Når du køber noget, giver Stripe os mailadressen på ordren. Vi bruger den til at
+levere din licensnøgle eller dit downloadlink, til at sende kvitteringen og til
+vores bogføring. Ordre- og licensmails sendes gennem vores mailudbyder, Resend.
+Svar går til supportadressen på produktets eget domæne, og ordrenummeret slås op
+sammen med en hash af din mailadresse.</p>
+
+<h2>Licenser</h2>
+<p>Betalte værktøjer tjekker deres licens online hos <code>mahope.tools</code>. Tjekket
+sender din licensnøgle og et enheds-id: en tilfældig værdi, som appen laver til den
+maskine eller browserprofil, den kører på, ikke et serienummer. Værktøjerne virker
+offline, hvis tjekket ikke kan gennemføres, og et midlertidigt svar gemmes i kort
+tid, så et serverudfald ikke låser dig ude.</p>
+<p>Vi opretter ingen konto til dig. Licensnøglen og dens enheds-id'er er alt, hvad
+der er registreret om dit køb.</p>
+
+<h2>Fejlrapporter</h2>
+<p>Sender du en fejlrapport gennem formularen på vores sites, gemmer vi teksten og
+den side, du sendte den fra, så vi kan genskabe og rette fejlen, og en mail med
+rapporten sendes gennem Resend. BugBottle-demoen på mahope.tools gemmer rapporter i
+en offentlig indbakke, så alt, du sender dér, kan læses på siden af enhver, der åbner
+den. Skriv ikke noget følsomt i en offentlig rapportformular.</p>
+
+<h2>Dine værktøjer, dine data</h2>
+<p>Clean Copy, DeskUptime, Page Profile og scannerne behandler indhold og adresser
+udelukkende på din enhed. Ingen scannet adresse, kopieret tekst, scanning eller fil
+sendes til os. Appsene kontakter kun de sites, <em>du</em> beder dem om at tjekke, og
+licenstjekket, der er beskrevet ovenfor.</p>
+
+<h2>Tredjeparter</h2>
+<p>Vi bruger Stripe til betaling, Resend til ordremails og Cloudflare til hosting og
+lagring. Hver af dem behandler data efter sin egen politik. Vi sælger eller deler
+ikke dine data med nogen til annoncering, og vi viser ikke annoncer.</p>
+
+<h2>Dine valg</h2>
+<p>Bed os slette din post på ventelisten, din ordre eller en gemt fejlrapport, så
+gør vi det. Skriv til adressen nedenfor fra den samme mailadresse, og skriv
+ordrenummeret, hvis det handler om et køb.</p>
+
+<h2>Kontakt</h2>
+<p>Spørgsmål og ønsker om data: <a href="mailto:support@mahope.tools">support@mahope.tools</a>.</p>
+
+<footer><a href="/da/">Forside</a> &middot; <a href="/da/privacy/">Privatliv</a> &middot; <a href="/da/terms/">Vilkår</a></footer>
+</div>
+<script>
+(function(){try{if(navigator.doNotTrack==='1')return;var p=location.pathname.replace(/\.html$/,'')||'/';fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p}),keepalive:true}).catch(function(){});}catch(e){}})();
+</script>
+</body>
+</html>

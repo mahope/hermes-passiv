@@ -18,6 +18,7 @@ on:
       - 'tools/brand.py'
       - 'tools/pagepass.py'
       - 'tools/paused_sales.py'
+      - 'tools/buy_terms.py'
       - 'tools/route_inventory.py'
       - 'tools/route_inventory.json'
       - 'tools/check_sitemaps.py'

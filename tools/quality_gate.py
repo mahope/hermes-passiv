@@ -1315,6 +1315,18 @@ STEPS: tuple[Step, ...] = (
         argv=("python3", "tools/paused_sales.py", "--self-test"),
         inputs=("tools/paused_sales.py", "tools/stripe_catalog.json", "README.md"),
     ),
+    # Køberen skal kunne læse vilkår og refundering ved knappen, før de betaler.
+    Step(
+        id="buy-terms-selftest",
+        argv=("python3", "tools/buy_terms.py", "--self-test"),
+        inputs=("tools/buy_terms.py",),
+    ),
+    Step(
+        id="buy-terms",
+        argv=("python3", "tools/buy_terms.py"),
+        inputs=("tools/buy_terms.py", "build_sites.py"),
+        needs_dist=True,
+    ),
     # Hvilke betalte produkter der overhovedet *kan* sælges. `stripe-ctas`
     # dømmer et produkt kun når en side sælger det, så de syv dokumenter der
     # ligger i `mahope/paid-products` og endnu ikke er uploadet til KV kunne

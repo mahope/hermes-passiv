@@ -4941,8 +4941,8 @@ const BILLING_PORTAL_URL = 'https://billing.stripe.com/p/login/6oU4gy76PgvgdBIdA
 //                     (site/deskuptime/index.html:99).
 //   transmute-desktop transmute.run/ — dokumentationsside. 0 nøglefelter, og
 //                     ingen af os har et sted, hvor nøglen sættes ind.
-//   page-profile-pro  mahope.tools/page-profile — siden siger ikke hvor nøglen
-//                     sættes ind, men kommandoen står i page-profile/README.md.
+//   page-profile-pro  mahope.tools/page-profile — nøglen sættes ind med en
+//                     kommando, som står i page-profile/README.md.
 //   eucomply-pro      eucomplypro.com/pro/ — feltet "Pro License Key" i
 //                     plugin'en (auditedwp/plugin/eucomply.php:246 og :1994).
 // Konklusion: 3 af 5 har et målt sted, 1 har slet ikke brug for det, og 1 har
