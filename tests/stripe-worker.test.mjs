@@ -445,10 +445,10 @@ ok('abonnementskvitteringen siger fornyelse i tekst OG html',
   !!subMail && /and renews with your subscription/.test(subMail.text) && /and renews with your subscription/.test(subMail.html),
   JSON.stringify(subMail && { text: /renews/.test(subMail.text), html: /renews/.test(subMail.html) }));
 ok('begge varianter siger det samme om enhederne',
-  !!subMail && /Works on up to 2 device\(s\)/.test(subMail.text) && /Works on up to 2 device\(s\)/.test(subMail.html),
-  JSON.stringify(subMail && subMail.text.match(/.*device\(s\).*/g)));
+  !!subMail && /Works on up to 2 websites and renews/.test(subMail.text) && /Works on up to 2 websites and renews/.test(subMail.html),
+  JSON.stringify(subMail && subMail.text.match(/Works on.*/g)));
 ok('engangskvitteringen taler ikke om fornyelse — hverken i tekst eller html',
-  !/renews/i.test(mails[0].text) && !/renews/i.test(mails[0].html), JSON.stringify(mails[0].text.match(/.*device\(s\).*/g)));
+  !/renews/i.test(mails[0].text) && !/renews/i.test(mails[0].html), JSON.stringify(mails[0].text.match(/Works on.*/g)));
 ok('engangskøb får ingen kundeportal i kvitteringen',
   !/billing\.stripe\.com/.test(mails[0].text + mails[0].html), mails[0].html.slice(0, 120));
 ok('abonnementskøb får kundeportalen i begge varianter',
@@ -759,7 +759,8 @@ const tableRows = [...workerSrc.matchAll(/^\s*'([a-z0-9-]+)':\s*\{ name: '[^']*'
 const hintOnNonLicense = tableRows.filter(([, key, kind, rest]) => kind !== 'license' && rest.includes('activateHint')).map(([, key]) => key);
 ok('intet download eller donation har en aktiveringsinstruktion', hintOnNonLicense.length === 0, hintOnNonLicense.join(', '));
 const hintedLicenses = tableRows.filter(([, key, kind, rest]) => kind === 'license' && rest.includes('activateHint')).map(([, key]) => key).sort();
-ok('kun de to målte produkter har en instruktion (2 af 5 licensprodukter)', JSON.stringify(hintedLicenses) === JSON.stringify(['deskuptime-pro', 'eucomply-pro']), hintedLicenses.join(', '));
+// Page Profile kom til 22/12: kommandoen er den i page-profile/README.md.
+ok('kun de tre målte produkter har en instruktion (3 af 5 licensprodukter)', JSON.stringify(hintedLicenses) === JSON.stringify(['deskuptime-pro', 'eucomply-pro', 'page-profile-pro']), hintedLicenses.join(', '));
 // 8d) `/api/license/lookup` var utestet og er ændret af samme diff, så den får
 //     sine egne arme. Den skal sige det samme som leveringssvaret — ellers er
 //     den ene af de to veje en kunde kan gå ind ad en sted, hvor svaret er
@@ -2568,5 +2569,51 @@ if (preConvWorker) {
   console.log('NOTE: mutationen mod den gamle kode er sprunget over — ' + preConvNote);
 }
 
+// Sidst: Ét layout i produktets eget brand, på købets sprog. Sproget kommer fra
+//     Stripe-sessionen; alt andet end dansk får engelsk.
+ok('kvitteringen har knap, preheader, mørk tilstand, logo og firmaoplysninger',
+  />Activate Pro<\/a>/.test(mails[0].html) && /mso-hide:all/.test(mails[0].html) && /prefers-color-scheme:dark/.test(mails[0].html)
+  && mails[0].html.includes('https://deskuptime.com/icon-192.png')
+  && [mails[0].html, mails[0].text].every((v) => v.includes('CVR 39413892') && v.includes('support@deskuptime.com') && v.includes('/terms/#refunds')));
+ok('kvitteringen kan ikke klippes af Gmail', mails.every((m) => !m.html || m.html.length < 60000));
+for (const [id, email, lookup, locale] of [
+  ['cs_live_sprogdaPPPPPPPPPPPP', 'da@x.dk', 'clean-copy-pro-v1', 'da'],
+  ['cs_live_sprogdePPPPPPPPPPPP', 'de@x.dk', 'clean-copy-pro-v1', 'de'],
+  ['cs_live_sprogautoPPPPPPPPPP', 'auto@x.dk', 'clean-copy-pro-v1', null],
+]) {
+  sessions[id] = { status: 'complete', payment_status: 'paid', locale, subscription: 'sub_1', customer_details: { email }, line_items: { data: [{ quantity: 1, price: { lookup_key: lookup } }] } };
+  await call(`/api/stripe/fulfillment?session_id=${id}`, { headers: { 'cf-connecting-ip': `198.51.100.${email.length}` } });
+}
+const til = (email) => mails.filter((m) => m.to.includes(email));
+const daMail = til('da@x.dk')[0];
+ok('locale da giver dansk mail i emne, tekst og html', daMail.subject === 'Dit køb: Clean Copy Pro' && /^Tak for dit køb af Clean Copy Pro!/.test(daMail.text)
+  && /Din licensnøgle/.test(daMail.html) && />Aktivér Pro<\/a>/.test(daMail.html) && /<html lang="da"/.test(daMail.html), daMail.text);
+ok('den danske mail har ingen engelsk rest', !/\b(Your|Thanks|Works|renews|Keep|Sold by|refund within)\b/.test(daMail.text), daMail.text);
+ok('den danske mail linker til danske sider', [daMail.text, daMail.html].every((v) => v.includes('https://cleancopy.tools/da/activate/')
+  && v.includes('https://mahope.tools/da/terms/#refunds') && !v.includes('mahope.tools/terms/') && !v.includes('cleancopy.tools/activate/')), daMail.text);
+ok('den engelske mail linker til engelske sider', [til('de@x.dk')[0].text, til('de@x.dk')[0].html].every((v) => v.includes('https://cleancopy.tools/activate/')
+  && v.includes('https://mahope.tools/terms/#refunds') && !v.includes('/da/')));
+ok('andre sprog og intet sprog giver engelsk', ['de@x.dk', 'auto@x.dk'].every((m) => til(m).length === 1 && til(m)[0].subject === 'Your Clean Copy Pro' && /<html lang="en"/.test(til(m)[0].html)),
+  JSON.stringify(['de@x.dk', 'auto@x.dk'].map((m) => til(m).map((x) => x.subject))));
+// Kilden til et køb: client_reference_id fra sessionen, utm_* fra /thanks.
+const kilde = async (id, ref, query) => {
+  sessions[id] ||= { status: 'complete', payment_status: 'paid', client_reference_id: ref, customer_details: { email: `${id}@x.dk` }, line_items: { data: [{ quantity: 1, price: { lookup_key: 'transmute-desktop-v1' } }] } };
+  const res = await call(`/api/stripe/fulfillment?session_id=${id}${query}`, { headers: { 'cf-connecting-ip': '198.51.100.200' } });
+  return { svar: await res.json(), post: JSON.parse(kv.get('ful:' + id)) };
+};
+let k1 = await kilde('cs_live_kildeQQQQQQQQQQQQ', 'cleancopy_home_newsletter', '&utm_source=newsletter&utm_campaign=jul-26&utm_medium=%3Cscript%3E&email=a@b.dk');
+ok('ordren gemmer reference og gyldige utm, og intet andet', JSON.stringify(k1.post.source) === JSON.stringify({ client_reference_id: 'cleancopy_home_newsletter', utm_source: 'newsletter', utm_campaign: 'jul-26' }), JSON.stringify(k1.post.source));
+ok('køberens svar har ingen kilde', k1.svar.ok === true && k1.svar.source === undefined && /^[a-f0-9]{32}$/.test(k1.svar.license_key));
+const webhookFoerst = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_live_kildeRRRRRRRRRRRR' } } });
+sessions.cs_live_kildeRRRRRRRRRRRR = { ...sessions.cs_live_kildeQQQQQQQQQQQQ, client_reference_id: 'mahope_pricing_direct' };
+await call('/api/stripe-webhook', { method: 'POST', body: webhookFoerst, headers: { 'stripe-signature': sign(webhookFoerst) } });
+ok('webhooken gemmer referencen alene', JSON.stringify(JSON.parse(kv.get('ful:cs_live_kildeRRRRRRRRRRRR')).source) === '{"client_reference_id":"mahope_pricing_direct"}');
+const mailsFoerKilde = mails.length;
+k1 = await kilde('cs_live_kildeRRRRRRRRRRRR', '', '&utm_source=linkedin');
+ok('utm lægges til, når webhooken kom først, uden en ny mail', k1.post.source.utm_source === 'linkedin' && k1.post.source.client_reference_id === 'mahope_pricing_direct' && mails.length === mailsFoerKilde && k1.svar.source === undefined, JSON.stringify(k1.post.source));
+k1 = await kilde('cs_live_kildeRRRRRRRRRRRR', '', '&utm_source=andet');
+ok('den første kilde bliver stående', k1.post.source.utm_source === 'linkedin');
+k1 = await kilde('cs_live_kildeSSSSSSSSSSSS', 'mads@example.com', '');
+ok('en ugyldig reference gemmes ikke', k1.svar.ok === true && k1.post.source === undefined, JSON.stringify(k1.post.source));
 console.log(`${pass}/${pass + fail} ok`);
 process.exit(fail ? 1 : 0);

@@ -28,9 +28,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 from brand import BRANDS, BRAND_DIR  # noqa: E402
 import book_reader  # noqa: E402
 import pagepass  # noqa: E402
+import buy_terms  # noqa: E402
+import paused_sales  # noqa: E402
 from route_inventory import load_inventory  # noqa: E402
 SITE = ROOT / "site"
 DIST = ROOT / "dist"
+# Produkter med `buyable: false` i katalogen: knappen byttes ud med en besked.
+PAUSED = paused_sales.paused()
 AUDITEDWP_DIR = Path(os.environ.get("AUDITEDWP_DIR") or (ROOT.parent / "auditedwp"))
 AUDITEDWP_DESKUPTIME = AUDITEDWP_DIR / "site" / "deskuptime"
 # The auditedwp tool pages load /assets/site.css and /assets/site.js from the
@@ -117,10 +121,10 @@ SITES: dict[str, dict] = {
         "brand": "DeskUptime",
         "github": "https://github.com/mahope/deskuptime",
         "nav": {
-            "en": [("Tools", "/tools/"), ("Docs", "https://github.com/mahope/deskuptime#readme"),
-                   ("Install", "/#install")],
-            "da": [("Værktøjer", "/tools/"), ("Docs", "https://github.com/mahope/deskuptime#readme"),
-                   ("Installér", "/da/#install")],
+            "en": [("Tools", "/tools/"), ("Pro", "/#pro"), ("Docs", "https://github.com/mahope/deskuptime#readme"),
+                   ("Compare", "/#compare")],
+            "da": [("Værktøjer", "/tools/"), ("Pro", "/da/#pro"), ("Docs", "https://github.com/mahope/deskuptime#readme"),
+                   ("Sammenlign", "/da/#compare")],
         },
         "include": ["deskuptime/**", "da/deskuptime/**"],
         "remap": {"deskuptime/": "", "da/deskuptime/": "da/"},
@@ -639,6 +643,7 @@ L10N = {
                report_subject="Bug%20report", bb_badge="Feedback powered by BugBottle",
                privacy_note="No cookies, no trackers — only an anonymous page-view counter we run ourselves.",
                maker_note='Built by Mads Holst Jensen · <a href="https://mahoje.dk">mahoje.dk</a> — developer and technical partner for small businesses, Odense, Denmark.',
+               company="Mahope, CVR 39413892, Denmark",
                license_note='<span>MIT-licensed — source on <a href="{github}">GitHub</a></span>',
                search_label="Search", search_placeholder="Search pages, tools and guides…", search_hint="Type to search every page on this site.",
                search_nav="navigate", search_open="open", search_close="close", theme_label="Theme: system",
@@ -652,6 +657,7 @@ L10N = {
                report_subject="Fejlrapport", bb_badge="Feedback drevet af BugBottle",
                privacy_note="Ingen cookies, ingen trackere — kun en anonym sidevisningstæller, vi selv kører.",
                maker_note='Lavet af Mads Holst Jensen · <a href="https://mahoje.dk">mahoje.dk</a> — udvikler og teknisk partner for små virksomheder, Odense.',
+               company="Mahope, CVR 39413892, Danmark",
                license_note='<span>MIT-licens — kildekode på <a href="{github}">GitHub</a></span>',
                search_label="Søg", search_placeholder="Søg i sider, værktøjer og guides…", search_hint="Skriv for at søge på hele sitet.",
                search_nav="navigér", search_open="åbn", search_close="luk", theme_label="Tema: system",
@@ -1112,8 +1118,10 @@ def apply_shell(site: Site, key: str, dest: str, text: str, alts: dict[str, str]
                product_line=brand["tagline"][lang],
                footer_links=_nav_links(footer_links, current, "          ").replace("<a ", "<li><a ").replace("</a>", "</a></li>"),
                product_links="\n".join('          <li><a href="%s"%s>%s</a></li>' % (u, ' aria-current="true"' if u == own_url else "", n) for n, u in PRODUCTS),
-               privacy_url="/privacy/" if (SITE / "privacy" / "index.html").exists() and cfg["product"] == "mahope" else "https://mahope.tools/privacy/",
-               terms_url="/terms/" if (SITE / "terms" / "index.html").exists() and cfg["product"] == "mahope" else "https://mahope.tools/terms/",
+               privacy_url=("/da/privacy/" if lang == "da" else "/privacy/") if cfg["product"] == "mahope"
+               else "https://mahope.tools" + ("/da/privacy/" if lang == "da" else "/privacy/"),
+               terms_url=("/da/terms/" if lang == "da" else "/terms/") if cfg["product"] == "mahope"
+               else "https://mahope.tools" + ("/da/terms/" if lang == "da" else "/terms/"),
                support_url=("/da/support" if lang == "da" else "/support") if cfg["product"] == "mahope"
                else "https://mahope.tools" + ("/da/support" if lang == "da" else "/support"),
                maker_note=t["maker_note"], year=datetime.now(timezone.utc).year,
@@ -1534,6 +1542,10 @@ def write_site(site: Site, local: dict, global_idx: dict, kv_id: str, pairs: dic
         text = rewrite_text(site, text, is_html, local, global_idx)
         if is_html:
             text = strip_duplicate_pageviews(text)
+            text = paused_sales.pause_html(text, PAUSED)
+            text = buy_terms.add(text, "" if site.cfg["product"] == "mahope" else "https://mahope.tools")
+        elif dest == "_worker.js":
+            text = paused_sales.pause_worker(text, PAUSED)
         out.write_text(text, encoding="utf-8", errors="surrogateescape")
 
     idx_cfg = site.cfg.get("index_from")
