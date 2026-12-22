@@ -573,6 +573,42 @@ r = await call('/api/stripe/fulfillment?session_id=cs_live_ukendtGGGGGGGGGGGG');
 ok('ukendt produkt = 404', r.status === 404);
 ok('ukendt produkt efterlader ingen pending-markør', ![...kv.keys()].some(key => key.startsWith('fulpending:cs_live_ukendt')));
 ok('alarm til Mads', mails.length === m1 + 1 && mails[mails.length - 1].to[0] === 'mads@mahope.dk');
+// 4b) Stripe-kontoen deles med andre produkter, og webhooken får events for hele
+// kontoen. Et køb, der er oprettet via API uden Payment Link og sender køberen
+// til et andet domæne, leveres af det produkt selv: ingen alarm. Alt andet
+// ukendt skal stadig alarmere.
+const ukendtKoeb = (id, felter) => { sessions[id] = { status: 'complete', payment_status: 'paid', customer_details: { email: 'fremmed@x.dk' }, line_items: { data: [{ quantity: 1, price: { lookup_key: 'andet-produkt-aar-v1' } }] }, ...felter }; };
+const hentUkendt = (id) => call(`/api/stripe/fulfillment?session_id=${id}`, { headers: { 'cf-connecting-ip': '198.51.100.77' } });
+const ledgerFor = (id) => [...kv.keys()].filter((k) => k === `ful:${id}` || k === `fulpending:${id}`);
+const FREMMED = 'cs_live_fremmedAAAAAAAAAA';
+ukendtKoeb(FREMMED, { mode: 'subscription', subscription: 'sub_fremmed', payment_link: null, success_url: 'https://andet-produkt.example/tak?session_id={CHECKOUT_SESSION_ID}' });
+let mailsFoerUkendt = mails.length;
+r = await wh('checkout.session.completed', { id: FREMMED, payment_status: 'paid' }); j = await r.json();
+ok('fremmed køb: webhooken kvitterer med 200', r.status === 200 && j.ok === true && j.ignored === 'foreign_session', r.status + JSON.stringify(j));
+ok('fremmed køb: webhooken sender ingen mail', mails.length === mailsFoerUkendt, mails.length - mailsFoerUkendt);
+ok('fremmed køb: webhooken efterlader ingen ordre eller markør', ledgerFor(FREMMED).length === 0, ledgerFor(FREMMED).join());
+r = await hentUkendt(FREMMED); j = await r.json();
+ok('fremmed køb: tak-siden får 404 uden løfte om besked', r.status === 404 && j.ok === false && j.error === 'Order not found.', r.status + JSON.stringify(j));
+ok('fremmed køb: tak-siden sender ingen mail', mails.length === mailsFoerUkendt && ledgerFor(FREMMED).length === 0);
+for (const [navn, id, felter, alarm] of [
+  ['Payment Link med fremmed success_url', 'cs_live_ukendtlinkBBBBBBBB', { payment_link: 'plink_test', success_url: 'https://andet-produkt.example/tak' }, true],
+  ['uden payment_link og success_url', 'cs_live_ukendttomCCCCCCCCC', { payment_link: null, success_url: null }, true],
+  ['ugyldig success_url', 'cs_live_ukendtugyldigDDDDD', { payment_link: null, success_url: 'ikke en adresse' }, true],
+  ['success_url uden vært', 'cs_live_ukendtvaertEEEEEEE', { payment_link: null, success_url: 'mailto:tak@andet-produkt.example' }, true],
+  ['success_url på mahope.tools', 'cs_live_ukendtegenFFFFFFFF', { payment_link: null, success_url: 'https://mahope.tools/thanks' }, true],
+  ['success_url på et underdomæne af mahope.tools', 'cs_live_ukendtunderGGGGGGG', { payment_link: null, success_url: 'https://shop.mahope.tools/thanks' }, true],
+  ['mahope.tools som præfiks på et fremmed domæne', 'cs_live_ukendtpraefiksHHHH', { payment_link: null, success_url: 'https://mahope.tools.andet-produkt.example/tak' }, false],
+  ['mahope.tools som endelse uden punktum', 'cs_live_ukendtendelseIIIII', { payment_link: null, success_url: 'https://ikkemahope.tools/tak' }, false],
+]) {
+  ukendtKoeb(id, felter);
+  mailsFoerUkendt = mails.length;
+  r = await wh('checkout.session.completed', { id, payment_status: 'paid' }); j = await r.json();
+  const nye = mails.slice(mailsFoerUkendt);
+  ok(`ukendt køb, ${navn}: ${alarm ? 'alarmen sendes' : 'ingen alarm'}`, r.status === 200 && (alarm
+    ? nye.length === 1 && nye[0].subject === '[Stripe] Betaling uden kendt produkt' && nye[0].text.includes(id) && j.fulfilled === false && j.ignored === undefined
+    : nye.length === 0 && j.ignored === 'foreign_session'), JSON.stringify({ svar: j, mails: nye.map((m) => m.subject) }));
+  ok(`ukendt køb, ${navn}: ingen pending-markør`, ledgerFor(id).length === 0);
+}
 // 5) Donation: ok, ingen alarm, ingen kundemail
 const m2 = mails.length;
 r = await wh('checkout.session.completed', { id: 'cs_live_donationHHHHHHHHHH', payment_status: 'paid' });
