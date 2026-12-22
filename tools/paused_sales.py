@@ -2,14 +2,15 @@
 """Ét flag for "produktet er aktivt, men kan ikke købes lige nu".
 
 `tools/stripe_catalog.json` har `"buyable": false` på et produkt, hvis salget er
-sat på pause — i dag DeskUptime Pro, fordi den udgivne desktop-app (0.2.7) og
-CLI (0.2.8) stadig aktiverer mod den gamle licensudbyder og derfor ikke kan
-bruge en ny nøgle. Kildesiderne i `site/` beholder deres købsknap og pris, så
-portene over dem dømmer det samme som før. `build_sites.py` bytter knappen ud
+sat på pause, fx fordi en udgivet klient ikke kan bruge en ny nøgle.
+Kildesiderne i `site/` beholder deres købsknap og pris, så portene over dem
+dømmer det samme som før. `build_sites.py` bytter knappen ud
 med `paused_notice` i `dist/`, og workerens `PAUSED_SALES` fyldes fra samme
 flag, så `/api/checkout` ikke udleverer et link.
 
-Åbn salget igen: sæt `"buyable": true` i katalogen, og byg. Intet andet.
+Sæt et produkt på pause: `"buyable": false` plus `paused_notice` (en + da) og
+`paused_contact`, og fjern købslinket fra `README.md`. Åbn det igen: sæt
+`"buyable": true`, sæt linket ind i `README.md`, og byg.
 
 `check_built()` kaldes af `tools/check_stripe_ctas.py` og beviser, at det
 byggede site holder løftet i begge retninger.

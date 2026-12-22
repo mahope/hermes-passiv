@@ -98,8 +98,9 @@ Checking 2 URL(s)...
 <section id="install">
   <div class="container">
     <h2>Install the CLI</h2>
-<pre><code>brew tap mahope/tap && brew install deskuptime   # macOS / Linux
-npx github:mahope/deskuptime check https://your-site.com   # no install, needs Node 18+</code></pre>
+<pre><code>brew install mahope/tap/deskuptime   # macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/mahope/deskuptime/main/tools/install.sh | bash   # macOS / Linux, needs Node 24+
+npx github:mahope/deskuptime check https://your-site.com   # no install, needs Node 24+</code></pre>
     <p>Tagged tarballs are on <a href="https://github.com/mahope/deskuptime/releases">GitHub Releases</a>. In GitHub Actions, use the <code>mahope/deskuptime</code> action with a list of URLs; the job fails when a site is down and a status table lands in the job summary. There is a <a href="/blog/monitor-website-github-actions-free">walkthrough for the CI setup</a>.</p>
   </div>
 </section>
@@ -107,12 +108,12 @@ npx github:mahope/deskuptime check https://your-site.com   # no install, needs N
 <section id="desktop">
   <div class="container">
     <h2>Desktop app</h2>
-    <p>A small Tauri app for macOS and Windows that lives in the system tray and runs the same checks on a schedule. Notifications when a site goes down, a certificate approaches expiry or the content hash changes. Current version 0.2.7.</p>
+    <p>A small Tauri app for macOS and Windows that lives in the system tray and runs the same checks on a schedule. Notifications when a site goes down, a certificate approaches expiry or the content hash changes. Current version 0.2.8.</p>
     <p>The app is closed-source and part of DeskUptime Pro. You can download the installer here, and it asks for the licence key from your Stripe receipt the first time you start it. <a href="#pro">Pro is 19 USD once</a>.</p>
     <ul class="downloads">
-      <li><a href="https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.7/DeskUptime-macOS-aarch64-apple-darwin.zip">macOS, Apple Silicon</a><span>zip, aarch64</span></li>
-      <li><a href="https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.7/DeskUptime-macOS-x86_64-apple-darwin.zip">macOS, Intel</a><span>zip, x86_64</span></li>
-      <li><a href="https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.7/DeskUptime_0.2.7_x64-setup.exe">Windows 10 and later</a><span>NSIS installer</span></li>
+      <li><a href="https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.8/DeskUptime-macOS-aarch64-apple-darwin.zip">macOS, Apple Silicon</a><span>zip, aarch64</span></li>
+      <li><a href="https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.8/DeskUptime-macOS-x86_64-apple-darwin.zip">macOS, Intel</a><span>zip, x86_64</span></li>
+      <li><a href="https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.8/DeskUptime_0.2.8_x64-setup.exe">Windows 10 and later</a><span>NSIS installer</span></li>
     </ul>
     <p class="muted">If macOS or Windows warns about an unidentified developer on first launch, that is because the build is not code-signed through their paid programmes. Right-click and choose Open on macOS; choose "More info" then "Run anyway" on Windows.</p>
   </div>
@@ -163,7 +164,7 @@ npx github:mahope/deskuptime check https://your-site.com   # no install, needs N
       <div>
         <h3>Desktop Pro</h3>
         <p class="price">19 USD <small>one-time, 3 machines, all 1.x updates</small></p>
-        <p>Gives you the desktop app for macOS and Windows, removes the three-site limit, lets the CLI poll every 30 seconds instead of every 60, adds webhook alerts and a client-ready report in Markdown and JSON. You get a licence key and pay only once. The desktop app asks for the key the first time you start it. In version 0.2.7 that check still goes to the app's previous licence provider, so the Pro features inside the app do not unlock yet.</p>
+        <p>Gives you the desktop app for macOS and Windows, removes the three-site limit, lets the CLI poll every 30 seconds instead of every 60, adds webhook alerts and a client-ready report in Markdown and JSON. You get a licence key and pay only once. The desktop app asks for the key the first time you start it. Version 0.2.8 and later activate the key with mahope.tools, and so does the CLI from version 0.2.9, which you install with curl or Homebrew. If you use the CLI from npm, you need 0.2.9 or later there too; until npm has it, use curl or Homebrew.</p>
         <p><a href="https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01" class="btn-primary" rel="nofollow noopener">Buy DeskUptime Pro — 19 USD once</a></p>
         <p class="notice" data-when-buyable="deskuptime-pro">Secure checkout via Stripe. Your licence key arrives by email and on the thank-you page. The free version stays complete and MIT-licensed, and nothing in it expires.</p>
       </div>
@@ -188,7 +189,7 @@ npx github:mahope/deskuptime check https://your-site.com   # no install, needs N
     </details>
     <details>
       <summary>Does it send my URLs anywhere?</summary>
-      <p>Your URL list and check results stay on your machine and are not uploaded to a central monitoring service. The Pro desktop app sends the licence key, a stable device ID and the product identifier deskuptime-pro to the app's previous licence provider over HTTPS when you enter the key, and receives the licence status. This site runs a separate anonymous page-view counter.</p>
+      <p>Your URL list and check results stay on your machine and are not uploaded to a central monitoring service. The Pro desktop app sends the licence key, a stable device ID and the product identifier deskuptime-pro to mahope.tools over HTTPS when you enter the key, and receives the licence status. This site runs a separate anonymous page-view counter.</p>
     </details>
     <details>
       <summary>How is this different from UptimeRobot or Pingdom?</summary>

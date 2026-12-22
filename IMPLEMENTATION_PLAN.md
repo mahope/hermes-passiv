@@ -245,9 +245,9 @@ Ingen.
 - **🟡 `bugbottle.dev` er ikke med i deploy-matrixen.** Domænet serveres af den
   rigtige produktside; vores 7-ruters landing ville overskrive den. Sig til,
   hvis den skal med i stedet.
-- **🔴 To betalte desktop-apps kan ikke aktiveres.** De shippede binære
-  (`transmute` v0.2.1, `deskuptime` desktop-v0.2.7) har Lemon Squeezy indbygget,
-  og kilderne ligger i private repos, hvor du selv laver releases.
+- **🔴 Transmute Desktop v0.2.1 kan ikke aktiveres.** Den shippede binære har Lemon
+  Squeezy indbygget, og kilden ligger i et privat repo, hvor du selv laver releases.
+  (DeskUptime er løst: Desktop 0.2.8 og CLI 0.2.9 aktiverer mod mahope.tools.)
 - **🔴 Bogen er gratis, men Stripe har et betalt bundlet produkt.** Kontrakten
   lister `eu-compliance-ebook-bundle` til $29, mens syv sider siger «Free».
   Din beslutning, fordi det er dit navn på kvitteringen.

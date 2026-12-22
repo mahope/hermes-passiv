@@ -18,7 +18,7 @@ This repository builds the sites and the packages — it is not a single product
 | Tool | Where |
 |---|---|
 | Clean Copy — Chrome, Firefox, VS Code, Obsidian, CLI | [cleancopy.tools](https://cleancopy.tools) |
-| DeskUptime — uptime and bulk URL checker, CLI `@mahope/deskuptime` | [deskuptime.com/tools](https://deskuptime.com/tools) |
+| DeskUptime — uptime and bulk URL checker, CLI via Homebrew or curl | [deskuptime.com](https://deskuptime.com/#install) |
 | Transmute — document converter, CLI `@mahope/transmute` | [npm](https://www.npmjs.com/package/@mahope/transmute) |
 | EUComply / EAA scanner — compliance and accessibility checks, CLI `@mahope/eucomply-scanner` | [mahope.tools/downloads](https://mahope.tools/downloads) |
 | Online site check — scan any URL for common compliance problems | [mahope.tools/compliance-site-check](https://mahope.tools/compliance-site-check) |
@@ -35,10 +35,20 @@ The same tools, licensed for a team. A license key activates against
 | Product | Price |
 |---|---|
 | [Clean Copy Pro](https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00) — custom cleanup rules with regex support | $19/year |
-| [DeskUptime Pro](https://deskuptime.com/#pro) — 3 machines, back on sale in a few days | $19 once |
+| [DeskUptime Pro](https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01) — 3 machines | $19 once |
 | [Transmute Desktop](https://buy.stripe.com/eVqbJ0dvdbaW55cgN9bMQ02) — 3 machines | $19 once |
 | [Page Profile Pro](https://buy.stripe.com/9B6eVcgHp7YK69ggN9bMQ04) | $19/year |
 | [EUComply Pro](https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03) — per website | $79/year |
+
+A DeskUptime Pro key needs the desktop app 0.2.8 or later, or the CLI 0.2.9 or
+later. npm still has CLI 0.2.8, which cannot activate a new key, so install the
+CLI with Homebrew or curl until 0.2.9 is there:
+
+```bash
+brew install mahope/tap/deskuptime
+# or, with Node 24+:
+curl -fsSL https://raw.githubusercontent.com/mahope/deskuptime/main/tools/install.sh | bash
+```
 
 ## Privacy
 

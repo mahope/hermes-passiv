@@ -743,6 +743,7 @@ STEPS: tuple[Step, ...] = (
             "tools/check_product_copy.py",
             # Indlejret og importeret af checken.
             "tools/make_blog_da_mirrors_461.py",
+            "tools/make_blog_down_alert.py",
             "site/**",
             "tools/stripe_catalog.json",
         ),
@@ -750,7 +751,7 @@ STEPS: tuple[Step, ...] = (
     Step(
         id="product-copy-selftest",
         argv=("python3", "tools/check_product_copy.py", "--self-test"),
-        inputs=("tools/check_product_copy.py", "site/**"),
+        inputs=("tools/check_product_copy.py", "tools/make_blog_down_alert.py", "site/**"),
     ),
     # Lagrings-løfterne. Porten læser både `site/_worker.js` — for at finde de
     # ruter der kalder `rateLimitIp` — og hele `site/`, så begge skal med i
