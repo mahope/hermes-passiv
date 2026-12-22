@@ -109,6 +109,10 @@
         "da": "<strong>DeskUptime Pro kommer tilbage om få dage.</strong> Skriv til {contact}, så får du besked, når salget åbner"
       },
       "paused_contact": "support@deskuptime.com",
+      "offer_name": {
+        "en": "Pro desktop licence",
+        "da": "Pro desktop-licens"
+      },
       "price_usd": 19,
       "price": "$19 engang",
       "price_note": "one-time, 3 machines",

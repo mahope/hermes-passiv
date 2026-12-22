@@ -2589,6 +2589,10 @@ const daMail = til('da@x.dk')[0];
 ok('locale da giver dansk mail i emne, tekst og html', daMail.subject === 'Dit køb: Clean Copy Pro' && /^Tak for dit køb af Clean Copy Pro!/.test(daMail.text)
   && /Din licensnøgle/.test(daMail.html) && />Aktivér Pro<\/a>/.test(daMail.html) && /<html lang="da"/.test(daMail.html), daMail.text);
 ok('den danske mail har ingen engelsk rest', !/\b(Your|Thanks|Works|renews|Keep|Sold by|refund within)\b/.test(daMail.text), daMail.text);
+ok('den danske mail linker til danske sider', [daMail.text, daMail.html].every((v) => v.includes('https://cleancopy.tools/da/activate/')
+  && v.includes('https://mahope.tools/da/terms/#refunds') && !v.includes('mahope.tools/terms/') && !v.includes('cleancopy.tools/activate/')), daMail.text);
+ok('den engelske mail linker til engelske sider', [til('de@x.dk')[0].text, til('de@x.dk')[0].html].every((v) => v.includes('https://cleancopy.tools/activate/')
+  && v.includes('https://mahope.tools/terms/#refunds') && !v.includes('/da/')));
 ok('andre sprog og intet sprog giver engelsk', ['de@x.dk', 'auto@x.dk'].every((m) => til(m).length === 1 && til(m)[0].subject === 'Your Clean Copy Pro' && /<html lang="en"/.test(til(m)[0].html)),
   JSON.stringify(['de@x.dk', 'auto@x.dk'].map((m) => til(m).map((x) => x.subject))));
 // Kilden til et køb: client_reference_id fra sessionen, utm_* fra /thanks.

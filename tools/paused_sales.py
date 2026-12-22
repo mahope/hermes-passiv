@@ -83,6 +83,15 @@ def pause_html(html: str, products: dict[str, dict]) -> str:
                           lambda m: f"{m.group(1)}{note}{m.group(2)}", text)
 
         html = row.sub(quiet, html)
+        # Knapper, der lover en pris, men peger på produktets egen side.
+        brand, price = re.escape(product["name"].removesuffix(" Pro")), product.get("price_usd")
+        if price:
+            html = re.sub(r'(<a\b[^>]*\bclass="btn\b[^>]*>)[^<]*' + brand + r"[^<]*\$" + str(price) + r"\b[^<]*(</a>)",
+                          lambda m: f'{m.group(1)}{verb} {product["name"]}{m.group(2)}', html)
+        offer = product.get("offer_name")
+        for name in (offer or {}).values():
+            html = re.sub(r'(\{[^{}]*"name":\s*"' + re.escape(name) + r'"[^{}]*)\}',
+                          r'\1, "availability": "https://schema.org/OutOfStock"}', html)
     return html
 
 
@@ -154,7 +163,7 @@ def self_test() -> int:
     link = "https://buy.stripe.com/test"
     product = {"name": "X Pro", "status": "active", "buyable": False, "payment_link": link,
                "paused_notice": {"en": "Back soon, write to {contact}", "da": "Snart tilbage, skriv til {contact}"},
-               "paused_contact": "support@x.test", "own_pages": ["site/x/index.html"]}
+               "price_usd": 19, "offer_name": {"en": "X licence"}, "paused_contact": "support@x.test", "own_pages": ["site/x/index.html"]}
     page = (f'<html lang="en"><p><a href="{link}" class="b">Buy X Pro</a></p>'
             f'<p>Text <a href="{link}">Buy</a>.</p><p class="n" data-when-buyable="x-pro">Secure checkout</p>'
             '<tr data-product="x-pro"><a class="pc-buy" href="https://x.test/#pro">Buy X Pro</a>'
@@ -168,6 +177,11 @@ def self_test() -> int:
         "pauset: præcis ét punktum": "</a>.</span></p>" in out and ".." not in out,
         "pauset: købsteksten er væk": "Secure checkout" not in out and "Buy X Pro" not in out,
         "pauset: dansk side får dansk besked": "Snart tilbage" in pause_html(page.replace('"en"', '"da"'), off),
+        "pauset: prisknap til egen side lover ikke køb": pause_html(
+            '<a class="btn" href="https://x.test/">Get X — $19 once</a>', off) == '<a class="btn" href="https://x.test/">See X Pro</a>',
+        "pauset: tilbuddet i JSON-LD er udsolgt": pause_html(
+            '{"offers": [{"name": "CLI", "price": "0"}, {"name": "X licence", "price": "19"}]}', off)
+            == '{"offers": [{"name": "CLI", "price": "0"}, {"name": "X licence", "price": "19", "availability": "https://schema.org/OutOfStock"}]}',
         "åben: siden er uændret": pause_html(page, {}) == page,
         "åben: workeren er uændret": pause_worker(worker, {}) == worker,
         "flaget læses fra katalogen": list(paused({"products": {"x-pro": product, "y": {"status": "active"}}})) == ["x-pro"],

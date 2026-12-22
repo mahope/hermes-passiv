@@ -10,10 +10,10 @@ compliance-bundle-v1.0.zip: https://mahope.tools/api/download/EXAMPLE/compliance
 
 Gem denne mail. Spørgsmål? Svar på mailen.
 
-Ikke som forventet? Du kan få alle pengene tilbage inden for 14 dage. https://mahope.tools/terms/#refunds
+Ikke som forventet? Du kan få alle pengene tilbage inden for 14 dage. https://mahope.tools/da/terms/#refunds
 
 --
 Sælges af Mahope (Mahoje), CVR 39413892, Danmark
 Support: support@mahope.tools
-Vilkår: https://mahope.tools/terms/
+Vilkår: https://mahope.tools/da/terms/
 Du får denne mail, fordi du har købt EU Compliance E-book Bundle.

@@ -199,7 +199,7 @@ STEPS: tuple[Step, ...] = (
     Step(
         id="mail-preview",
         argv=("node", "tools/render_mail_preview.mjs", "--check"),
-        inputs=("tools/render_mail_preview.mjs", "site/_worker.js", "docs/mail-preview/clean-copy-pro.en.html"),
+        inputs=("tools/render_mail_preview.mjs", "site/_worker.js", "docs/mail-preview/**"),
     ),
     Step(
         id="stripe-worker",
@@ -1324,7 +1324,7 @@ STEPS: tuple[Step, ...] = (
     Step(
         id="buy-terms",
         argv=("python3", "tools/buy_terms.py"),
-        inputs=("tools/buy_terms.py", "build_sites.py"),
+        inputs=("tools/buy_terms.py", "build_sites.py", "site/**"),
         needs_dist=True,
     ),
     # Hvilke betalte produkter der overhovedet *kan* sælges. `stripe-ctas`

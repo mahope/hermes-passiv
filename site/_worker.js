@@ -4952,9 +4952,9 @@ const BILLING_PORTAL_URL = 'https://billing.stripe.com/p/login/6oU4gy76PgvgdBIdA
 // veje. Den manglende er en produktregulær mangel, ikke en tekstopgave:
 // skrivning dem kræver en side, der ikke findes endnu.
 const STRIPE_PRODUCTS = {
-  'clean-copy-pro': { name: 'Clean Copy Pro', kind: 'license', maxDevices: 5, subscription: true, lifetime: true, home: 'https://cleancopy.tools/activate/' },
-  'deskuptime-pro': { name: 'DeskUptime Pro', kind: 'license', maxDevices: 3, home: 'https://deskuptime.com/', activateHint: 'The desktop app asks for the licence key the first time you start it. Free without a key: the command-line tool.', activateHintDa: 'Desktop-appen beder om licensnøglen, første gang du starter den. Gratis uden nøgle: kommandolinjeværktøjet.' },
-  'transmute-desktop': { name: 'Transmute Desktop', kind: 'license', maxDevices: 3, home: 'https://transmute.run/' },
+  'clean-copy-pro': { name: 'Clean Copy Pro', kind: 'license', maxDevices: 5, subscription: true, lifetime: true, home: 'https://cleancopy.tools/activate/', homeDa: 'https://cleancopy.tools/da/activate/' },
+  'deskuptime-pro': { name: 'DeskUptime Pro', kind: 'license', maxDevices: 3, home: 'https://deskuptime.com/', homeDa: 'https://deskuptime.com/da/', activateHint: 'The desktop app asks for the licence key the first time you start it. Free without a key: the command-line tool.', activateHintDa: 'Desktop-appen beder om licensnøglen, første gang du starter den. Gratis uden nøgle: kommandolinjeværktøjet.' },
+  'transmute-desktop': { name: 'Transmute Desktop', kind: 'license', maxDevices: 3, home: 'https://transmute.run/', homeDa: 'https://transmute.run/da/' },
   // `home` er det leveringssvaret kalder `activate_url`, og det havnede på
   // /pricing/ — en butiksvindue. Køberen fik "Activate it here" og en knap
   // "How to activate" på /thanks, og begge endte dér, målt 27/9: /pricing/ er
@@ -4963,8 +4963,8 @@ const STRIPE_PRODUCTS = {
   // WordPress plugin"), så den er det ærlige mål. `activateHint` siger hvor
   // nøglen sættes ind, målt i auditedwp/plugin/eucomply.php:246 og :1994 —
   // menuen "EUComply > Settings" og feltet "Pro License Key".
-  'eucomply-pro': { name: 'EUComply Pro', kind: 'license', maxDevices: 1, perSite: true, subscription: true, lifetime: true, home: 'https://eucomplypro.com/pro/', activateHint: 'In WordPress: EUComply > Settings, in the "Pro License Key" field. On the web: https://mahope.tools/compliance-report', activateHintDa: 'I WordPress: EUComply > Settings, i feltet "Pro License Key". På nettet: https://mahope.tools/da/compliance-report' },
-  'page-profile-pro': { name: 'Page Profile Pro', kind: 'license', maxDevices: 3, subscription: true, lifetime: true, home: 'https://mahope.tools/page-profile', activateHint: 'In a terminal, in the folder with the script: python3 page_profile.py --activate YOUR-KEY', activateHintDa: 'I en terminal, i mappen med scriptet: python3 page_profile.py --activate DIN-NØGLE' },
+  'eucomply-pro': { name: 'EUComply Pro', kind: 'license', maxDevices: 1, perSite: true, subscription: true, lifetime: true, home: 'https://eucomplypro.com/pro/', homeDa: 'https://eucomplypro.com/da/pro/', activateHint: 'In WordPress: EUComply > Settings, in the "Pro License Key" field. On the web: https://mahope.tools/compliance-report', activateHintDa: 'I WordPress: EUComply > Settings, i feltet "Pro License Key". På nettet: https://mahope.tools/da/compliance-report' },
+  'page-profile-pro': { name: 'Page Profile Pro', kind: 'license', maxDevices: 3, subscription: true, lifetime: true, home: 'https://mahope.tools/page-profile', homeDa: 'https://mahope.tools/da/page-profile', activateHint: 'In a terminal, in the folder with the script: python3 page_profile.py --activate YOUR-KEY', activateHintDa: 'I en terminal, i mappen med scriptet: python3 page_profile.py --activate DIN-NØGLE' },
   // `link` er betalingslinket fra Stripe-kontrakten. Det står her og ikke i
   // `site/*.html`, fordi `tools/check_stripe_ctas.py` (regel 5) forbyder et
   // download-produkts link at stå på en side, mens filerne ikke ligger i KV —
@@ -5432,8 +5432,7 @@ const MAIL_BRANDS = {
 const MAIL_BRAND_OF = {
   'clean-copy-pro': 'cleancopy', 'deskuptime-pro': 'deskuptime', 'transmute-desktop': 'transmute', 'eucomply-pro': 'eucomply',
 };
-const TERMS_URL = 'https://mahope.tools/terms/';
-const REFUND_URL = 'https://mahope.tools/terms/#refunds';
+const TERMS_URL = { en: 'https://mahope.tools/terms/', da: 'https://mahope.tools/da/terms/' };
 
 const MAIL_TEXT = {
   en: {
@@ -5516,6 +5515,8 @@ ${rows.join('\n')}
 function saleMail(r, sessionId, locale) {
   const lang = /^da\b/i.test(String(locale || '')) ? 'da' : 'en';
   const t = MAIL_TEXT[lang];
+  const termsUrl = TERMS_URL[lang];
+  const refundUrl = `${termsUrl}#refunds`;
   const esc = mailEsc;
   const brand = MAIL_BRANDS[MAIL_BRAND_OF[r.product] || 'mahope'];
   const { light: l } = brand;
@@ -5533,16 +5534,17 @@ function saleMail(r, sessionId, locale) {
     const known = STRIPE_PRODUCTS[r.product] || {};
     // Et link med navnet "Activate" er ikke en instruktion, så produkter med et
     // målt sted til nøglen siger hvor det er.
+    const activateUrl = (lang === 'da' && known.homeDa) || r.activate_url;
     const hint = (lang === 'da' && known.activateHintDa) || known.activateHint || '';
     // Én sætning, to varianter: tekst og HTML afledes af samme linje, så de ikke
     // kan sige noget forskelligt om samme køb.
     const uses = t.uses(r.max_devices, known.perSite) + (r.lifetime ? t.lifetime : r.expires_at ? t.renews : '') + '.';
     rows.push(row(label(t.keyLabel)
       + `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td class="m-box m-ink m-key" bgcolor="${l.box}" style="padding:16px 18px;background-color:${l.box};border:1px solid ${l.line};border-radius:6px;font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:17px;line-height:24px;color:${l.ink};word-break:break-all">${esc(r.license_key)}</td></tr></table>`, '20px 36px 0'));
-    rows.push(row(button(r.activate_url, t.activate), '20px 36px 0'));
+    rows.push(row(button(activateUrl, t.activate), '20px 36px 0'));
     if (hint) rows.push(row(p(`<strong>${esc(t.where)}:</strong> ${esc(hint)}`), '20px 36px 0'));
     rows.push(row(p(esc(uses), true), hint ? '12px 36px 0' : '20px 36px 0'));
-    text.push(`${t.keyLabel}:\n${r.license_key}`, `${t.activateText}: ${r.activate_url}`);
+    text.push(`${t.keyLabel}:\n${r.license_key}`, `${t.activateText}: ${activateUrl}`);
     if (hint) text.push(`${t.where}: ${hint}`);
     text.push(uses);
     if (r.subscription) {
@@ -5566,11 +5568,11 @@ function saleMail(r, sessionId, locale) {
       text.push(`${t.missing}: ${missing}. ${t.missingTail}`);
     }
   }
-  rows.push(row(`<div class="m-line" style="border-top:1px solid ${l.line};padding-top:18px">${p(`${esc(t.keep)} ${esc(t.help)}<br>${esc(t.refund)} ${link(REFUND_URL, t.refundLink)}`, true)}</div>`, '24px 36px 0'));
-  text.push(`${t.keep} ${t.help}`, `${t.refund} ${REFUND_URL}`);
+  rows.push(row(`<div class="m-line" style="border-top:1px solid ${l.line};padding-top:18px">${p(`${esc(t.keep)} ${esc(t.help)}<br>${esc(t.refund)} ${link(refundUrl, t.refundLink)}`, true)}</div>`, '24px 36px 0'));
+  text.push(`${t.keep} ${t.help}`, `${t.refund} ${refundUrl}`);
   const why = t.why(r.product_name);
-  const footer = `${esc(t.seller)}<br>${t.support}: ${link(`mailto:${support}`, support)} &nbsp; ${link(TERMS_URL, t.terms)}<br>${esc(why)}`;
-  text.push(`--\n${t.seller}\n${t.support}: ${support}\n${t.terms}: ${TERMS_URL}\n${why}`);
+  const footer = `${esc(t.seller)}<br>${t.support}: ${link(`mailto:${support}`, support)} &nbsp; ${link(termsUrl, t.terms)}<br>${esc(why)}`;
+  text.push(`--\n${t.seller}\n${t.support}: ${support}\n${t.terms}: ${termsUrl}\n${why}`);
   const preheader = r.kind === 'license' ? t.preKey(r.product_name) : t.preFiles(r.product_name);
   return {
     subject, text: text.join('\n\n'),

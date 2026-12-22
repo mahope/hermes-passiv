@@ -2,8 +2,11 @@
 """Vilkår og refundering ved hver købsknap.
 
 `build_sites.py` lægger én linje med links til vilkår og refundering efter hver
-gruppe af Stripe-købslinks, så ingen side kan glemme den. Linjen står kun i
-`dist/`; kildesiderne i `site/` er uændrede. Donationer er ikke et køb og får den ikke.
+gruppe af Stripe-købslinks i sidens HTML. Dér står linjen kun i `dist/`;
+kildesiderne i `site/` er uændrede. Købskort, som et script tegner, får den ikke
+automatisk: linjen skrives i scriptet, og porten herunder er rød, hvis den mangler.
+Den læser alle inline scripts og alle `.js`-filer i `dist/` undtagen workeren.
+Donationer er ikke et køb og får den ikke.
 
     python3 tools/buy_terms.py               # hver byggede købsside har linjen
     python3 tools/buy_terms.py --self-test
@@ -20,6 +23,8 @@ BLOCK_END_RE = re.compile(r"</(p|div|li|td|article|section)>", re.I)
 #: Kommentarer og scripts er ikke indhold; en skabelon i et script får ingen linje.
 SKIP_RE = re.compile(r"<!--.*?-->|<(script|style)\b.*?</\1>", re.S | re.I)
 MARK = 'class="buy-terms"'
+SCRIPT_RE = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S | re.I)
+BUY_URL = "https://buy.stripe.com/"
 #: Så langt fra knappen må linjen højst stå. Målt i tegn HTML.
 NEAR = 1200
 TEXT = {
@@ -62,6 +67,31 @@ def problems(html: str) -> int:
     return bad
 
 
+def scripts(html: str) -> list[str]:
+    """Kørende inline scripts. JSON-LD og andre databblokke tegner ingen knap."""
+    return [body for attrs, body in SCRIPT_RE.findall(html) if "json" not in attrs.lower()]
+
+
+def script_problems(source: str, terms: str = "/terms/") -> int:
+    """Antal købslinks i et script uden vilkår og refundering tæt på."""
+    bad = 0
+    for match in re.finditer(re.escape(BUY_URL), source):
+        near = source[match.end():match.end() + NEAR]
+        if not ("buy-terms" in near and terms in near and terms + "#refunds" in near):
+            bad += 1
+    return bad
+
+
+def judge(name: str, text: str) -> tuple[bool, int]:
+    """(sælger filen noget, antal købslinks uden linjen)."""
+    if name.endswith(".js"):
+        return BUY_URL in text, script_problems(text)
+    code = scripts(text)
+    terms = "/da/terms/" if re.search(r'<html[^>]*\blang="da"', text[:400], re.I) else "/terms/"
+    return (bool(_buy_links(text)) or any(BUY_URL in body for body in code),
+            problems(text) + sum(script_problems(body, terms) for body in code))
+
+
 def self_test() -> int:
     buy = '<a class="b" href="https://buy.stripe.com/x">Buy</a>'
     page = f'<html lang="en"><p>{buy} <a href="https://buy.stripe.com/y">Lifetime</a></p><div>{buy}</div></html>'
@@ -78,6 +108,14 @@ def self_test() -> int:
         "donation og script er ikke et køb": add('<p><a href="https://donate.stripe.com/z">Give</a></p>'
                                                  f"<script>var a='{buy}</p>'</script>").count(MARK) == 0,
     }
+    card = f"<html lang=\"en\"><script>html += '<p>{buy}{note('en', '')}</p>';</script></html>"
+    checks |= {
+        "script med linjen er grøn": judge("a.html", card) == (True, 0),
+        "mutation: script uden linjen er rød": judge("a.html", card.replace(note("en", ""), "")) == (True, 1),
+        "mutation: dansk side med engelske vilkår i scriptet er rød": judge("a.html", card.replace('"en"', '"da"')) == (True, 1),
+        "JSON-LD er ikke en knap": judge("a.html", f'<script type="application/ld+json">{{"url":"{BUY_URL}x"}}</script>') == (False, 0),
+        "mutation: .js uden linjen er rød": judge("a.js", f"anchor('{BUY_URL}x')") == (True, 1),
+    }
     failed = [name for name, good in checks.items() if not good]
     for name in failed:
         print(f"FEJL {name}")
@@ -89,19 +127,20 @@ def main() -> int:
     if "--self-test" in sys.argv:
         return self_test()
     pages = bad = 0
-    for path in sorted(DIST.rglob("*.html")):
-        html = path.read_text(encoding="utf-8", errors="replace")
-        if not _buy_links(html):
+    for path in sorted([*DIST.rglob("*.html"), *DIST.rglob("*.js")]):
+        if path.name == "_worker.js":
+            continue  # serverkode: mails og katalog, ingen side
+        sells, missing = judge(path.name, path.read_text(encoding="utf-8", errors="replace"))
+        if not sells:
             continue
         pages += 1
-        missing = problems(html)
         if missing:
             bad += 1
             print(f"FEJL {path.relative_to(DIST)}: {missing} købslinks uden vilkår og refundering ved knappen")
     if not pages:
         print("FEJL: ingen købssider i dist/. Kør build_sites.py først.")
         return 1
-    print(f"buy-terms: {pages} købssider, {bad} fejl")
+    print(f"buy-terms: {pages} købssider og scripts, {bad} fejl")
     return 1 if bad else 0
 
 

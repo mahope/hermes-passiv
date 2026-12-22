@@ -90,7 +90,8 @@ aldrig i svaret til køberen. Et nyt betalingslink skal også ind i
 Alle leveringsmails tegnes af `saleMail()` i `site/_worker.js` med ét fælles
 layout (`mailLayout()`), i produktets farver og med dets logo (`MAIL_BRANDS`).
 Er Checkout-sessionens `locale` dansk, er mailen dansk; ellers engelsk. Bunden
-bærer firmanavn, CVR og produktets supportadresse.
+bærer firmanavn, CVR og produktets supportadresse. Den danske mail linker til de
+danske vilkår og til produktets danske side (`homeDa` i `STRIPE_PRODUCTS`).
 
 Se hver variant i `docs/mail-preview/`. Efter en ændring:
 
@@ -98,6 +99,9 @@ Se hver variant i `docs/mail-preview/`. Efter en ændring:
 node tools/render_mail_preview.mjs      # HTML og tekst (gaten kører --check)
 python3 tools/shoot_mail_preview.py     # skærmbilleder i lys og mørk, kræver Playwright
 ```
+
+Købssiderne ligger som skærmbilleder i `docs/site-preview/`. De tages af
+`python3 tools/shoot_site_pages.py` efter et build.
 
 ## Downloadprodukter er ikke til salg, før filerne ligger i KV
 

@@ -161,6 +161,8 @@ const VALID = { status: 200, json: { ok: true, valid: true, plan: 'pro-yearly', 
   ok('embed: Pro-kortet kommer efter et rigtigt resultat', nudge.hidden === false);
   ok('embed: Pro-kortet køber via den aftale Stripe-lænke',
     nudge.find((n) => n.tag === 'a' && n.href === BUY_LINK) !== null);
+  ok('embed: vilkår og refundering står ved købsknappen',
+    ['', '#refunds'].every((h) => nudge.find((n) => n.tag === 'a' && n.href === 'https://mahope.tools/terms/' + h) !== null));
 
   // Rå HTML: kernen kører, outputtet er Markdown (h2 → ##, som i værktøjet).
   input.value = '<h2>Kvartalsrapport</h2><p>Omsætningen voksede <strong>34 %</strong>.</p>';
@@ -304,6 +306,8 @@ const VALID = { status: 200, json: { ok: true, valid: true, plan: 'pro-yearly', 
   const sum = t.byId.get('cc-batch').children[0]._text;
   ok('dansk: batch-overskriften er dansk', /Batch-konvertering/.test(sum), sum);
   const nudge = t.byId.get('cc-nudge');
+  ok('dansk: vilkår og refundering står ved købsknappen, på dansk',
+    ['', '#refunds'].every((h) => nudge.find((n) => n.tag === 'a' && n.href === 'https://mahope.tools/da/terms/' + h) !== null));
   ok('dansk: Pro-kortet er dansk', /ét stykke ad gangen/i.test(nudge.children[0]._text));
   ok('dansk: privatlivsteksten nævner licens-API\'et', /licens-API på mahope\.tools/.test(
     t.byId.get('cc-embed').children.map((c) => c._text).join(' ')));
