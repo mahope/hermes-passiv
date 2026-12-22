@@ -61,6 +61,16 @@ OLD_LICENSE_CLAIMS = (
     "do not unlock yet",
     "låser endnu ikke op",
 )
+# Selvtestens sætninger, skrevet ud ét for ét: fjernes en påstand ovenfor,
+# bliver dens egen sætning ikke længere fanget.
+OLD_LICENSE_PROBES = (
+    "The key fails in version 0.2.7.",
+    "It asks the previous licence provider.",
+    "It asks the app's previous provider.",
+    "Den spørger den tidligere licensudbyder.",
+    "New keys do not unlock yet.",
+    "Nøglen låser endnu ikke op.",
+)
 DESKTOP_LINK = re.compile(r"/desktop-v(\d+\.\d+\.\d+)|DeskUptime_(\d+\.\d+\.\d+)_")
 DOWN_ALERT_GENERATOR = "tools/make_blog_down_alert.py"
 PUBLIC_CHECKS = (
@@ -82,6 +92,8 @@ PUBLIC_CHECKS = (
             "current version 0.2.8",
             "version 0.2.8 and later activate the key with mahope.tools, and so does the cli from version 0.2.9",
             "if you use the cli from npm, you need 0.2.9 or later",
+            "macos / linux, needs node 24+",
+            "no install, needs node 24+",
         ),
     ),
     (
@@ -101,6 +113,8 @@ PUBLIC_CHECKS = (
             "nuværende version 0.2.8",
             "fra version 0.2.8 aktiverer appen nøglen hos mahope.tools, og det gør cli'en også fra version 0.2.9",
             "bruger du cli'en fra npm, skal den også være 0.2.9 eller nyere",
+            "macos / linux, kræver node 24+",
+            "ingen installation, kræver node 24+",
         ),
     ),
     (
@@ -910,9 +924,8 @@ def self_test() -> int:
         body = (ROOT / relative).read_text(encoding="utf-8")
         scenarios.append((f"{relative} uden CLI-versionen, der kan aktivere",
                           check_text(relative, body.replace("0.2.9", "0.2.x"), forbidden, required)))
-        scenarios.append((f"{relative} med den gamle indrømmelse tilbage", check_text(
-            relative, body + "<p>In version 0.2.7 it still asks the app's previous provider.</p>",
-            forbidden, required)))
+        scenarios += [(f"{relative} med den gamle indrømmelse: {probe}", check_text(
+            relative, body + f"<p>{probe}</p>", forbidden, required)) for probe in OLD_LICENSE_PROBES]
         scenarios += [(f"{relative} med {what}", check_desktop_links({relative: body + stale})) for what, stale in (
             ("et link til desktop-v0.2.7", "releases/download/desktop-v0.2.7/x.zip"),
             ("et gammelt filnavn", "desktop-v0.2.8/DeskUptime_0.2.7_x64-setup.exe"))]

@@ -99,8 +99,8 @@ Checking 2 URL(s)...
   <div class="container">
     <h2>Install the CLI</h2>
 <pre><code>brew install mahope/tap/deskuptime   # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/mahope/deskuptime/main/tools/install.sh | bash   # macOS / Linux
-npx github:mahope/deskuptime check https://your-site.com   # no install, needs Node 18+</code></pre>
+curl -fsSL https://raw.githubusercontent.com/mahope/deskuptime/main/tools/install.sh | bash   # macOS / Linux, needs Node 24+
+npx github:mahope/deskuptime check https://your-site.com   # no install, needs Node 24+</code></pre>
     <p>Tagged tarballs are on <a href="https://github.com/mahope/deskuptime/releases">GitHub Releases</a>. In GitHub Actions, use the <code>mahope/deskuptime</code> action with a list of URLs; the job fails when a site is down and a status table lands in the job summary. There is a <a href="/blog/monitor-website-github-actions-free">walkthrough for the CI setup</a>.</p>
   </div>
 </section>
