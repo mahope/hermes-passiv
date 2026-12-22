@@ -193,6 +193,13 @@ STEPS: tuple[Step, ...] = (
     ),
     # Licensserveren. `_worker.js` leverer nøgler og downloads for rigtige
     # Stripe-køb, så dette step må aldrig droppes fra en kortere liste.
+    # Forhåndsvisningen er det eneste sted nogen ser mailene før en kunde gør,
+    # så den må ikke blive stående på et gammelt layout.
+    Step(
+        id="mail-preview",
+        argv=("node", "tools/render_mail_preview.mjs", "--check"),
+        inputs=("tools/render_mail_preview.mjs", "site/_worker.js", "docs/mail-preview/clean-copy-pro.en.html"),
+    ),
     Step(
         id="stripe-worker",
         argv=("node", "tests/stripe-worker.test.mjs"),

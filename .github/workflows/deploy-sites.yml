@@ -284,6 +284,8 @@ on:
       - 'tools/test_weekly_report.py'
       - 'tools/test_deploy_workflow.py'
       - 'tests/stripe-worker.test.mjs'
+      - 'tools/render_mail_preview.mjs'
+      - 'docs/mail-preview/**'
       - 'tools/test_umami_tag.py'
       - 'tests/site-events.test.mjs'
       # Gatestrækket `eaa-action` dømmer `action.yml`, workflow-skabelonen og

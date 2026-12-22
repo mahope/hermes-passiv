@@ -72,6 +72,20 @@ kundeportal. I `tools/stripe_catalog.json` står lifetime under
 `products.<key>.lifetime`, og en købsside med lifetime-knappen erklærer
 `"lifetime": true` i `offers`.
 
+## Kvitterings- og licensmailen
+
+Alle leveringsmails tegnes af `saleMail()` i `site/_worker.js` med ét fælles
+layout (`mailLayout()`), i produktets farver og med dets logo (`MAIL_BRANDS`).
+Er Checkout-sessionens `locale` dansk, er mailen dansk; ellers engelsk. Bunden
+bærer firmanavn, CVR og produktets supportadresse.
+
+Se hver variant i `docs/mail-preview/`. Efter en ændring:
+
+```bash
+node tools/render_mail_preview.mjs      # HTML og tekst (gaten kører --check)
+python3 tools/shoot_mail_preview.py     # skærmbilleder i lys og mørk, kræver Playwright
+```
+
 ## Downloadprodukter er ikke til salg, før filerne ligger i KV
 
 De syv downloadprodukter leveres fra Cloudflare KV som `paidfile:<fil>`. Findes

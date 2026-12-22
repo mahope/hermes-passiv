@@ -4941,20 +4941,19 @@ const BILLING_PORTAL_URL = 'https://billing.stripe.com/p/login/6oU4gy76PgvgdBIdA
 //                     (site/deskuptime/index.html:99).
 //   transmute-desktop transmute.run/ — dokumentationsside. 0 nøglefelter, og
 //                     ingen af os har et sted, hvor nøglen sættes ind.
-//   page-profile-pro  mahope.tools/page-profile — værktøjet siger "License
-//                     key by email" og "Online activation", men **intet sted
-//                     siger hvor nøglen sættes ind**.
+//   page-profile-pro  mahope.tools/page-profile — siden siger ikke hvor nøglen
+//                     sættes ind, men kommandoen står i page-profile/README.md.
 //   eucomply-pro      eucomplypro.com/pro/ — feltet "Pro License Key" i
 //                     plugin'en (auditedwp/plugin/eucomply.php:246 og :1994).
-// Konklusion: 2 af 5 har et målt sted, 1 har slet ikke brug for det, og 2 har
+// Konklusion: 3 af 5 har et målt sted, 1 har slet ikke brug for det, og 1 har
 // **ingen dokumenteret aktivering**. `activateHint` er derfor et felt der kun
-// findes på de to, aldrig en standardsætning — det er derfor porten
+// findes på de tre, aldrig en standardsætning — det er derfor porten
 // `check_stripe_ctas` ikke kan skelne, og derfor dømmes det i testen på begge
-// veje. De to manglende er en produktregulær mangel, ikke en tekstopgave:
+// veje. Den manglende er en produktregulær mangel, ikke en tekstopgave:
 // skrivning dem kræver en side, der ikke findes endnu.
 const STRIPE_PRODUCTS = {
   'clean-copy-pro': { name: 'Clean Copy Pro', kind: 'license', maxDevices: 5, subscription: true, lifetime: true, home: 'https://cleancopy.tools/activate/' },
-  'deskuptime-pro': { name: 'DeskUptime Pro', kind: 'license', maxDevices: 3, home: 'https://deskuptime.com/', activateHint: 'The desktop app asks for the licence key the first time you start it. Free without a key: the command-line tool.' },
+  'deskuptime-pro': { name: 'DeskUptime Pro', kind: 'license', maxDevices: 3, home: 'https://deskuptime.com/', activateHint: 'The desktop app asks for the licence key the first time you start it. Free without a key: the command-line tool.', activateHintDa: 'Desktop-appen beder om licensnøglen, første gang du starter den. Gratis uden nøgle: kommandolinjeværktøjet.' },
   'transmute-desktop': { name: 'Transmute Desktop', kind: 'license', maxDevices: 3, home: 'https://transmute.run/' },
   // `home` er det leveringssvaret kalder `activate_url`, og det havnede på
   // /pricing/ — en butiksvindue. Køberen fik "Activate it here" og en knap
@@ -4964,8 +4963,8 @@ const STRIPE_PRODUCTS = {
   // WordPress plugin"), så den er det ærlige mål. `activateHint` siger hvor
   // nøglen sættes ind, målt i auditedwp/plugin/eucomply.php:246 og :1994 —
   // menuen "EUComply > Settings" og feltet "Pro License Key".
-  'eucomply-pro': { name: 'EUComply Pro', kind: 'license', maxDevices: 1, subscription: true, lifetime: true, home: 'https://eucomplypro.com/pro/', activateHint: 'In WordPress: EUComply > Settings, in the "Pro License Key" field. On the web: https://mahope.tools/compliance-report' },
-  'page-profile-pro': { name: 'Page Profile Pro', kind: 'license', maxDevices: 3, subscription: true, lifetime: true, home: 'https://mahope.tools/page-profile' },
+  'eucomply-pro': { name: 'EUComply Pro', kind: 'license', maxDevices: 1, perSite: true, subscription: true, lifetime: true, home: 'https://eucomplypro.com/pro/', activateHint: 'In WordPress: EUComply > Settings, in the "Pro License Key" field. On the web: https://mahope.tools/compliance-report', activateHintDa: 'I WordPress: EUComply > Settings, i feltet "Pro License Key". På nettet: https://mahope.tools/da/compliance-report' },
+  'page-profile-pro': { name: 'Page Profile Pro', kind: 'license', maxDevices: 3, subscription: true, lifetime: true, home: 'https://mahope.tools/page-profile', activateHint: 'In a terminal, in the folder with the script: python3 page_profile.py --activate YOUR-KEY', activateHintDa: 'I en terminal, i mappen med scriptet: python3 page_profile.py --activate DIN-NØGLE' },
   // `link` er betalingslinket fra Stripe-kontrakten. Det står her og ikke i
   // `site/*.html`, fordi `tools/check_stripe_ctas.py` (regel 5) forbyder et
   // download-produkts link at stå på en side, mens filerne ikke ligger i KV —
@@ -5241,7 +5240,7 @@ async function fulfillStripeSession(env, sessionId) {
       try {
         const s = await stripeGet(env, `checkout/sessions/${encodeURIComponent(sessionId)}`);
         const email = String((s.customer_details && s.customer_details.email) || '').trim().toLowerCase();
-        if (email && await sendSaleEmail(env, email, cached, sessionId)) {
+        if (email && await sendSaleEmail(env, email, cached, sessionId, s.locale)) {
           cached.emailed = true;
           await env.VISITS.put(ledgerKey, JSON.stringify(cached));
         }
@@ -5339,7 +5338,7 @@ async function fulfillStripeSession(env, sessionId) {
     // Før mailen skrives: en fil der ikke ligger i KV må ikke få en adresse.
     Object.assign(result, await withPaidFiles(env, result, token));
   }
-  result.emailed = product.kind === 'donation' ? true : (email ? await sendSaleEmail(env, email, result, sessionId) : false);
+  result.emailed = product.kind === 'donation' ? true : (email ? await sendSaleEmail(env, email, result, sessionId, s.locale) : false);
   await env.VISITS.put(ledgerKey, JSON.stringify(result));
   await clearFulfillmentPending(env, pendingKey);
   return result;
@@ -5353,63 +5352,209 @@ async function fulfillStripeSession(env, sessionId) {
 // afledt af `kind` — ikke skrevet som en standard-sætning.
 // `fmt` er til HTML-varianten, hvor navnet stadig skal være fedt — det gjorde
 // den gamle skrivning ved at skrive navnet i `<strong>` direkte.
-function thanksLine(r, fmt) {
+function thanksLine(r, fmt, lang) {
   const name = fmt ? fmt(r.product_name) : r.product_name;
+  if (lang === 'da') return r.kind === 'donation' ? `Tak for din støtte til ${name}` : `Tak for dit køb af ${name}!`;
   return r.kind === 'donation'
     ? `Thank you for supporting ${name}`
     : `Thanks for buying ${name}!`;
 }
 
-async function sendSaleEmail(env, to, r, sessionId) {
-  if (!env.RESEND_API_KEY) return false;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let text, html;
+/* ---- Leveringsmailens layout, fælles for alle produkter ----
+ * Farver og skrifttyper er hentet fra hvert produkts eget site (`light`/`dark`
+ * er sitets tokens i de to temaer). Logoet er sitets `icon-192.png`, vist i 40 px,
+ * så det er skarpt på 2x og 3x. Klassisk Outlook og Gmail læser kun de inline
+ * styles; `<style>`-blokken lægger dark mode oveni, hvor klienten kan det.
+ * Se alle varianter: `node tools/render_mail_preview.mjs` -> `docs/mail-preview/`.
+ */
+const SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const MAIL_BRANDS = {
+  cleancopy: {
+    name: 'Clean Copy', url: 'https://cleancopy.tools', display: "Newsreader,'Iowan Old Style','Palatino Linotype',Georgia,serif", body: SANS,
+    light: { bg: '#f9f8f4', card: '#fffefb', box: '#f1efe8', line: '#dcd9cf', ink: '#1b1d1f', muted: '#5a5f64', accent: '#0f7b6c', on: '#ffffff' },
+    dark: { bg: '#15171a', card: '#1c1f22', box: '#24282c', line: '#34393e', ink: '#e6e7e5', muted: '#a2a8ad', accent: '#4fc4b0', on: '#101214' },
+  },
+  deskuptime: {
+    name: 'DeskUptime', url: 'https://deskuptime.com', display: "'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif", body: "'IBM Plex Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif",
+    light: { bg: '#f4f6fa', card: '#ffffff', box: '#e9edf5', line: '#d3d9e5', ink: '#1b1d1f', muted: '#5a5f64', accent: '#2456d6', on: '#ffffff' },
+    dark: { bg: '#10141c', card: '#171c26', box: '#1f2633', line: '#2e3747', ink: '#e6e7e5', muted: '#a2a8ad', accent: '#7ea3ff', on: '#101214' },
+  },
+  transmute: {
+    name: 'Transmute', url: 'https://transmute.run', display: SANS, body: SANS,
+    light: { bg: '#f5f6f4', card: '#ffffff', box: '#eef0ee', line: '#dbe0e2', ink: '#171a1e', muted: '#4a525a', accent: '#0f7b6c', on: '#ffffff' },
+    dark: { bg: '#111416', card: '#191d20', box: '#1f2428', line: '#2a2f33', ink: '#e8eaea', muted: '#a3abb1', accent: '#3fcdb2', on: '#0f1a17' },
+  },
+  eucomply: {
+    name: 'EUComply', url: 'https://eucomplypro.com', display: SANS, body: SANS,
+    light: { bg: '#f6f7f4', card: '#ffffff', box: '#e1eee7', line: '#d3d8d2', ink: '#15201b', muted: '#5a655f', accent: '#0b6e4f', on: '#ffffff' },
+    dark: { bg: '#121614', card: '#181d1a', box: '#1b2e26', line: '#2c332f', ink: '#e6eae6', muted: '#a3aca6', accent: '#5fc59c', on: '#0f1a15' },
+  },
+  // Page Profile, skabeloner og e-bøger sælges på mahope.tools.
+  mahope: {
+    name: 'Mahoje tools', url: 'https://mahope.tools', display: SANS, body: SANS,
+    light: { bg: '#f7f7f5', card: '#ffffff', box: '#efeff0', line: '#d9d9d4', ink: '#1b1d1f', muted: '#5a5f64', accent: '#4a3fc4', on: '#ffffff' },
+    dark: { bg: '#131517', card: '#1b1e21', box: '#23272b', line: '#32373c', ink: '#e6e7e5', muted: '#a2a8ad', accent: '#9b93f0', on: '#101214' },
+  },
+};
+const MAIL_BRAND_OF = {
+  'clean-copy-pro': 'cleancopy', 'deskuptime-pro': 'deskuptime', 'transmute-desktop': 'transmute', 'eucomply-pro': 'eucomply',
+};
+const TERMS_URL = 'https://mahope.tools/terms/';
+const REFUND_URL = 'https://mahope.tools/terms/#refunds';
+
+const MAIL_TEXT = {
+  en: {
+    subject: n => `Your ${n}`,
+    preKey: n => `Your ${n} license key, and how to activate it.`, preFiles: n => `Your ${n} files are ready to download.`,
+    keyLabel: 'Your license key', activate: 'Activate Pro', activateText: 'Activate it here', where: 'Where to paste the key',
+    uses: (n, site) => `Works on up to ${n} ${site ? 'website' : 'device'}${n === 1 ? '' : 's'}`, lifetime: '. Lifetime license: one payment, no renewal and no expiry',
+    renews: ' and renews with your subscription', portal: 'Manage your subscription, invoices and VAT ID', portalLink: 'Open the customer portal',
+    files: `Your downloads (valid for ${DOWNLOAD_TTL_DAYS} days)`, getFiles: 'Get your files',
+    missing: 'Not available for download right now', missingTail: 'Your payment went through. Reply to this email and we will sort it out.',
+    keep: 'Keep this email.', help: 'Questions? Just reply.', refund: 'Not what you expected? You can get a full refund within 14 days.', refundLink: 'Refund policy',
+    seller: 'Sold by Mahope (Mahoje), CVR 39413892, Denmark', support: 'Support', terms: 'Terms', why: n => `You get this email because you bought ${n}.`,
+  },
+  da: {
+    subject: n => `Dit køb: ${n}`,
+    preKey: n => `Din licensnøgle til ${n}, og hvordan du aktiverer den.`, preFiles: n => `Dine filer fra ${n} er klar til at hente.`,
+    keyLabel: 'Din licensnøgle', activate: 'Aktivér Pro', activateText: 'Aktivér den her', where: 'Her sætter du nøglen ind',
+    uses: (n, site) => `Virker på op til ${n} ${site ? 'website' : 'enhed'}${n === 1 ? '' : site ? 's' : 'er'}`, lifetime: '. Livstidslicens: én betaling, ingen fornyelse og intet udløb',
+    renews: ' og fornyes sammen med dit abonnement', portal: 'Administrer abonnement, fakturaer og momsnummer', portalLink: 'Åbn kundeportalen',
+    files: `Dine filer (kan hentes i ${DOWNLOAD_TTL_DAYS} dage)`, getFiles: 'Hent dine filer',
+    missing: 'Kan ikke hentes lige nu', missingTail: 'Din betaling er gået igennem. Svar på denne mail, så løser vi det.',
+    keep: 'Gem denne mail.', help: 'Spørgsmål? Svar på mailen.', refund: 'Ikke som forventet? Du kan få alle pengene tilbage inden for 14 dage.', refundLink: 'Læs om refundering',
+    seller: 'Sælges af Mahope (Mahoje), CVR 39413892, Danmark', support: 'Support', terms: 'Vilkår', why: n => `Du får denne mail, fordi du har købt ${n}.`,
+  },
+};
+
+const mailEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/** Hele HTML-dokumentet omkring `rows` (færdige, escapede tabelrækker). */
+function mailLayout({ brand, lang, subject, preheader, heading, rows, footer }) {
+  const { light: l, dark: d } = brand;
+  const dark = p => `${p}.m-bg{background-color:${d.bg}!important}${p}.m-card{background-color:${d.card}!important;border-color:${d.line}!important}`
+    + `${p}.m-box{background-color:${d.box}!important;border-color:${d.line}!important}${p}.m-line{border-color:${d.line}!important}`
+    + `${p}.m-ink{color:${d.ink}!important}${p}.m-muted{color:${d.muted}!important}${p}.m-link{color:${d.accent}!important}`
+    + `${p}.m-btn{background-color:${d.accent}!important}${p}.m-btn a{color:${d.on}!important}`;
+  return `<!DOCTYPE html>
+<html lang="${lang}" dir="ltr" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${mailEsc(subject)}</title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><style>*{font-family:Arial,sans-serif!important}</style><![endif]-->
+<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+@media (max-width:620px){.m-px{padding-left:20px!important;padding-right:20px!important}.m-h1{font-size:24px!important;line-height:30px!important}.m-key{font-size:14px!important;line-height:22px!important}}
+@media (prefers-color-scheme:dark){${dark('')}}
+${dark('[data-ogsc] ')}
+</style>
+</head>
+<body class="m-bg" bgcolor="${l.bg}" style="margin:0;padding:0;background-color:${l.bg}">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all" aria-hidden="true">${mailEsc(preheader)}</div>
+<div role="article" aria-roledescription="email" aria-label="${mailEsc(subject)}" lang="${lang}" dir="ltr">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="${l.bg}" class="m-bg" style="background-color:${l.bg}"><tr><td align="center" style="padding:32px 12px">
+<!--[if mso]><table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+<div style="max-width:600px;margin:0 auto;text-align:left;font-family:${brand.body}">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td style="padding:0 4px 20px">
+<table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr>
+<td width="40" style="padding-right:12px"><a href="${brand.url}"><img src="${brand.url}/icon-192.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:8px;width:40px;height:40px"></a></td>
+<td class="m-ink" style="font-family:${brand.display};font-size:20px;line-height:24px;font-weight:600;color:${l.ink}">${mailEsc(brand.name)}</td>
+</tr></table></td></tr></table>
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="${l.card}" class="m-card" style="background-color:${l.card};border:1px solid ${l.line};border-radius:10px;border-collapse:separate">
+<tr><td class="m-px" style="padding:36px 36px 8px"><h1 class="m-ink m-h1" style="margin:0;font-family:${brand.display};font-size:28px;line-height:34px;font-weight:600;color:${l.ink}">${heading}</h1></td></tr>
+${rows.join('\n')}
+<tr><td style="height:28px;line-height:28px;font-size:1px">&nbsp;</td></tr>
+</table>
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td class="m-muted" style="padding:20px 4px 0;font-size:13px;line-height:20px;color:${l.muted}">${footer}</td></tr></table>
+</div>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</div>
+</body>
+</html>`;
+}
+
+/** Emne, tekst og HTML for ét køb. Ren funktion: ingen KV, intet netværk. En donation udløser ingen mail. */
+function saleMail(r, sessionId, locale) {
+  const lang = /^da\b/i.test(String(locale || '')) ? 'da' : 'en';
+  const t = MAIL_TEXT[lang];
+  const esc = mailEsc;
+  const brand = MAIL_BRANDS[MAIL_BRAND_OF[r.product] || 'mahope'];
+  const { light: l } = brand;
+  const support = supportAddress(r.product);
+  const subject = t.subject(r.product_name);
+  const row = (inner, pad = '12px 36px 0') => `<tr><td class="m-px" style="padding:${pad}">${inner}</td></tr>`;
+  const p = (inner, muted) => `<p class="${muted ? 'm-muted' : 'm-ink'}" style="margin:0;font-size:16px;line-height:25px;color:${muted ? l.muted : l.ink}">${inner}</p>`;
+  const link = (href, label) => `<a href="${esc(href)}" class="m-link" style="color:${l.accent};text-decoration:underline">${esc(label)}</a>`;
+  const label = s => `<p class="m-muted" style="margin:0 0 8px;font-size:14px;line-height:20px;font-weight:600;color:${l.muted}">${esc(s)}</p>`;
+  const button = (href, text) => `<table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr><td class="m-btn" align="center" bgcolor="${l.accent}" style="border-radius:6px;background-color:${l.accent}">`
+    + `<a href="${esc(href)}" style="display:block;padding:14px 26px;font-size:16px;line-height:20px;font-weight:600;color:${l.on};text-decoration:none">${esc(text)}</a></td></tr></table>`;
+  const rows = [];
+  const text = [thanksLine(r, null, lang)];
   if (r.kind === 'license') {
-    const portalText = r.subscription ? `\nManage your subscription, invoices and VAT ID:\n${BILLING_PORTAL_URL}\n` : '';
-    const portalHtml = r.subscription
-      ? `<p>Manage your subscription, invoices and VAT ID: <a href="${esc(r.billing_portal || BILLING_PORTAL_URL)}">${esc(r.billing_portal || BILLING_PORTAL_URL)}</a></p>`
-      : '';
-    // Et link med navnet "Activate it here" er ikke en instruktion. De fleste
-    // licensprodukter har en side der *er* aktiveringen, men EUComply Pros nøgle
-    // skal sættes ind i WordPress-plugin'ens felt, og det stod ingen steder.
-    const hint = (STRIPE_PRODUCTS[r.product] && STRIPE_PRODUCTS[r.product].activateHint) || '';
-    const hintText = hint ? `\nWhere to paste the key: ${hint}\n` : '';
-    const hintHtml = hint ? `<p>Where to paste the key: ${esc(hint)}</p>` : '';
-    // Én sætning, to varianter. Abonnementssætningen stod kun i teksten, så
-    // samme køb læstes som to forskellige kvitteringer alt efter hvilken variant
-    // mailklienten viste. Den afledes herfra, som resten af kvitteringen, så de
-    // to ikke kan komme fra hinanden igen. Samme felt driver tak-siden.
-    const uses = `Works on up to ${r.max_devices} device(s)`;
-    const renews = r.lifetime ? '. Lifetime license: one payment, no renewal and no expiry'
-      : r.expires_at ? ' and renews with your subscription' : '';
-    text = `${thanksLine(r)}\n\nYour license key:\n${r.license_key}\n\nActivate it here: ${r.activate_url}\n`
-      + hintText
-      + `${uses}${renews}.\n`
-      + portalText + `\nKeep this email. Questions? Just reply.\n\nMads Holst Jensen, Mahoje`;
-    html = `<p>${thanksLine(r, (n) => `<strong>${esc(n)}</strong>`)}</p><p>Your license key:</p>`
-      + `<p style="font:16px monospace;background:#f4f4f5;padding:12px;border-radius:6px">${esc(r.license_key)}</p>`
-      + `<p>Activate it here: <a href="${esc(r.activate_url)}">${esc(r.activate_url)}</a><br>${esc(uses)}${esc(renews)}.</p>`
-      + hintHtml + portalHtml + `<p>Keep this email. Questions? Just reply.</p><p>Mads Holst Jensen, Mahoje</p>`;
+    const known = STRIPE_PRODUCTS[r.product] || {};
+    // Et link med navnet "Activate" er ikke en instruktion, så produkter med et
+    // målt sted til nøglen siger hvor det er.
+    const hint = (lang === 'da' && known.activateHintDa) || known.activateHint || '';
+    // Én sætning, to varianter: tekst og HTML afledes af samme linje, så de ikke
+    // kan sige noget forskelligt om samme køb.
+    const uses = t.uses(r.max_devices, known.perSite) + (r.lifetime ? t.lifetime : r.expires_at ? t.renews : '') + '.';
+    rows.push(row(label(t.keyLabel)
+      + `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td class="m-box m-ink m-key" bgcolor="${l.box}" style="padding:16px 18px;background-color:${l.box};border:1px solid ${l.line};border-radius:6px;font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:17px;line-height:24px;color:${l.ink};word-break:break-all">${esc(r.license_key)}</td></tr></table>`, '20px 36px 0'));
+    rows.push(row(button(r.activate_url, t.activate), '20px 36px 0'));
+    if (hint) rows.push(row(p(`<strong>${esc(t.where)}:</strong> ${esc(hint)}`), '20px 36px 0'));
+    rows.push(row(p(esc(uses), true), hint ? '12px 36px 0' : '20px 36px 0'));
+    text.push(`${t.keyLabel}:\n${r.license_key}`, `${t.activateText}: ${r.activate_url}`);
+    if (hint) text.push(`${t.where}: ${hint}`);
+    text.push(uses);
+    if (r.subscription) {
+      const portal = r.billing_portal || BILLING_PORTAL_URL;
+      rows.push(row(p(`${esc(t.portal)}: ${link(portal, t.portalLink)}`, true)));
+      text.push(`${t.portal}:\n${portal}`);
+    }
   } else {
-    const list = (r.downloads || []).map(d => `${d.file}: ${d.url}`).join('\n');
-    // En fil der mangler i KV ville give kunden en adresse der svarer 503. Den
-    // skal nævnes ved navn uden adresse, så kvitteringen er sand.
-    const missing = (r.downloads_missing || []).length
-      ? `\n\nNot available for download right now: ${r.downloads_missing.join(', ')}. Your payment went through — reply to this email and we will sort it out.`
-      : '';
-    const listHtml = (r.downloads || []).map(d => `<li><a href="${esc(d.url)}">${esc(d.file)}</a></li>`).join('');
-    const head = listHtml ? `<p>Your downloads (valid for ${DOWNLOAD_TTL_DAYS} days):</p><ul>${listHtml}</ul>` : '';
-    const missHtml = missing ? `<p><strong>Not available for download right now:</strong> ${esc(r.downloads_missing.join(', '))}. Your payment went through — reply to this email and we will sort it out.</p>` : '';
-    text = `${thanksLine(r)}\n\n${list ? `Your downloads (valid for ${DOWNLOAD_TTL_DAYS} days):\n${list}\n` : ''}${missing}\n\nQuestions? Just reply.\n\nMads Holst Jensen, Mahoje`;
-    html = `<p>${thanksLine(r, (n) => `<strong>${esc(n)}</strong>`)}</p>${head}${missHtml}<p>Questions? Just reply.</p><p>Mads Holst Jensen, Mahoje</p>`;
+    const files = r.downloads || [];
+    // En fil der mangler i KV nævnes ved navn uden adresse, så kvitteringen er sand.
+    const missing = (r.downloads_missing || []).join(', ');
+    if (files.length) {
+      const all = `https://mahope.tools/thanks?session_id=${encodeURIComponent(sessionId)}`;
+      rows.push(row(button(all, t.getFiles), '20px 36px 0'));
+      rows.push(row(label(t.files) + `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">`
+        + files.map(f => `<tr><td class="m-line" style="padding:10px 0;border-top:1px solid ${l.line};font-size:15px;line-height:22px;word-break:break-word">${link(f.url, f.file)}</td></tr>`).join('') + '</table>', '24px 36px 0'));
+      text.push(`${t.getFiles}: ${all}`, `${t.files}:\n${files.map(f => `${f.file}: ${f.url}`).join('\n')}`);
+    }
+    if (missing) {
+      rows.push(row(p(`<strong>${esc(t.missing)}:</strong> ${esc(missing)}. ${esc(t.missingTail)}`), '20px 36px 0'));
+      text.push(`${t.missing}: ${missing}. ${t.missingTail}`);
+    }
   }
+  rows.push(row(`<div class="m-line" style="border-top:1px solid ${l.line};padding-top:18px">${p(`${esc(t.keep)} ${esc(t.help)}<br>${esc(t.refund)} ${link(REFUND_URL, t.refundLink)}`, true)}</div>`, '24px 36px 0'));
+  text.push(`${t.keep} ${t.help}`, `${t.refund} ${REFUND_URL}`);
+  const why = t.why(r.product_name);
+  const footer = `${esc(t.seller)}<br>${t.support}: ${link(`mailto:${support}`, support)} &nbsp; ${link(TERMS_URL, t.terms)}<br>${esc(why)}`;
+  text.push(`--\n${t.seller}\n${t.support}: ${support}\n${t.terms}: ${TERMS_URL}\n${why}`);
+  const preheader = r.kind === 'license' ? t.preKey(r.product_name) : t.preFiles(r.product_name);
+  return {
+    subject, text: text.join('\n\n'),
+    html: mailLayout({ brand, lang, subject, preheader, heading: thanksLine(r, n => `<strong>${esc(n)}</strong>`, lang), rows, footer }),
+  };
+}
+
+async function sendSaleEmail(env, to, r, sessionId, locale) {
+  if (!env.RESEND_API_KEY) return false;
+  const { subject, text, html } = saleMail(r, sessionId, locale);
   try {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json',
         // Samme session = samme mail, også hvis tak-side og webhook sender samtidigt.
         'Idempotency-Key': `sale-${sessionId}` },
-      body: JSON.stringify({ from: SALES_FROM, to: [to], reply_to: supportAddress(r.product), subject: r.kind === 'donation' ? `Thank you for your donation` : `Your ${r.product_name}`, text, html,
+      body: JSON.stringify({ from: SALES_FROM, to: [to], reply_to: supportAddress(r.product), subject, text, html,
         tags: [{ name: 'source', value: 'stripe-sale' }] }),
     });
     return resp.ok;
