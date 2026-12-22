@@ -77,6 +77,8 @@ STEPS: tuple[Step, ...] = (
             "bugbottle-landing/**",
             "tools/brand.py",
             "tools/pagepass.py",
+            "tools/paused_sales.py",
+            "tools/stripe_catalog.json",
             "tools/route_inventory.py",
             "tools/route_inventory.json",
         ),
@@ -1297,6 +1299,13 @@ STEPS: tuple[Step, ...] = (
         id="stripe-ctas-selftest",
         argv=("python3", "tools/check_stripe_ctas.py", "--self-test"),
         inputs=("tools/check_stripe_ctas.py",),
+    ),
+    # Flaget `buyable: false` i katalogen, i begge tilstande: pauset (intet link,
+    # besked i stedet, workeren ved det) og åbent (siderne er uændrede).
+    Step(
+        id="paused-sales-selftest",
+        argv=("python3", "tools/paused_sales.py", "--self-test"),
+        inputs=("tools/paused_sales.py", "tools/stripe_catalog.json", "README.md"),
     ),
     # Hvilke betalte produkter der overhovedet *kan* sælges. `stripe-ctas`
     # dømmer et produkt kun når en side sælger det, så de syv dokumenter der

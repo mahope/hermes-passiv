@@ -3018,6 +3018,11 @@ async function handleHealth(url, env) {
  * Pro tier (future): higher limits, custom cleanup rules.
  */
 
+// Produkter med `"buyable": false` i `tools/stripe_catalog.json`: product_key ->
+// besked. Tom i kilden; `build_sites.py` fylder linjen ud (tools/paused_sales.py),
+// så salget åbnes og lukkes ét sted. Rør den ikke i hånden.
+const PAUSED_SALES = {};
+
 /**
  * Handle /api/header-check — fetches a URL server-side and returns all response headers.
  * Used by the Security Headers Checker tool. No CORS issues since it's server-side.
@@ -4263,6 +4268,14 @@ async function handleCheckout(request, url, env) {
     du: 'https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01',
     cc: 'https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00',
   };
+  // Sat på pause: 200 med produktet og prisen, men intet link at betale på.
+  // Heller ikke KV-overstyringen, ellers kunne en gammel nøgle sælge forbi pausen.
+  const pausedNote = PAUSED_SALES[meta.product];
+  if (pausedNote) {
+    return new Response(JSON.stringify({
+      ok: true, live: false, buyable: false, checkout_url: null, ...meta, note: pausedNote.replace(/<[^>]*>/g, ''),
+    }), { status: 200, headers: corsHeaders });
+  }
   let checkoutUrl = STRIPE_LINKS[which];
   try {
     checkoutUrl = (await env.VISITS.get(kvKey)) || checkoutUrl;
@@ -4272,6 +4285,7 @@ async function handleCheckout(request, url, env) {
   return new Response(JSON.stringify({
     ok: true,
     live,
+    buyable: live,
     checkout_url: checkoutUrl,
     ...meta,
   }), { status: 200, headers: corsHeaders });

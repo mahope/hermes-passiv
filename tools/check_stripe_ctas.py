@@ -22,6 +22,8 @@ Opgaverne er:
    i det byggede `dist/` — se `check_buy_page_entry`.
 7. Hver side med et synligt kassalink skal indlæse `/track.js`, og trackeren
    skal stadig have kliklytteren — se `check_buy_click_tracking`.
+8. Et produkt med `buyable: false` må ikke kunne købes nogen steder i det
+   byggede `dist/`, og dets egne sider skal sige det — se `paused_sales.py`.
 
     python3 tools/check_stripe_ctas.py           # gate
     python3 tools/check_stripe_ctas.py --report  # inventaret, uden at fejle
@@ -38,6 +40,9 @@ from typing import Any
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import paused_sales  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "tools/stripe_catalog.json"
@@ -3406,6 +3411,8 @@ def run(catalog: dict) -> tuple[list[str], list[dict]]:
     problems += check_unbuyable_prices(catalog, source_pages())
     problems += check_client_purchase_targets(catalog)
     problems += check_buy_click_tracking(catalog, source_pages())
+    problems += paused_sales.check_catalog(catalog)
+    problems += paused_sales.check_built(catalog, ROOT / "dist")
     # `built_offers` tæller med i inventaret, så optællingen på linjen
     # `dokumenterede købssider` kan ikke længere være mindre end det byggede
     # site. Det er hele pointen: porten var grøn med 13 mens 16 kunne tage

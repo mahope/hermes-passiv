@@ -10,29 +10,51 @@ begge må aldrig genoplives.
 Ingen side, klient eller CI-job må have Stripe-nøgler. Sider linker direkte til
 Payment Links; nøglerne ligger kun i Bitwarden og som secrets på workeren.
 
-| Produkt | product_key | Pris | Betalingslink |
-|---|---|---|---|
-| Clean Copy Pro | `clean-copy-pro` | $19/år | https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00 |
-| DeskUptime Pro | `deskuptime-pro` | $19 engang, 3 maskiner | https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01 |
-| Transmute Desktop | `transmute-desktop` | $19 engang, 3 maskiner | https://buy.stripe.com/eVqbJ0dvdbaW55cgN9bMQ02 |
-| EUComply Pro | `eucomply-pro` | $79/år pr. website | https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03 |
-| Page Profile Pro | `page-profile-pro` | $19/år | https://buy.stripe.com/9B6eVcgHp7YK69ggN9bMQ04 |
-| Clean Copy Pro Lifetime | `clean-copy-pro` (lifetime) | $39 engang, første 100 køb | https://buy.stripe.com/aFadR81Mv6UGgNU68vbMQ0d |
-| Page Profile Pro Lifetime | `page-profile-pro` (lifetime) | $39 engang, første 100 køb | https://buy.stripe.com/8x2cN42Qz0wifJQgN9bMQ0e |
-| EUComply Pro Lifetime | `eucomply-pro` (lifetime) | $149 engang pr. website, første 100 køb | https://buy.stripe.com/28E5kC3UDcf0btA2WjbMQ0f |
-| GDPR DPA template | `eucomply-dpa` | $59 | https://buy.stripe.com/bJe7sK8aT4My7dk7czbMQ05 |
-| NIS2 / DORA Vendor Clause Set | `eucomply-nis2-clauses` | $49 | https://buy.stripe.com/4gM4gydvd92OapwgN9bMQ06 |
-| Mutual NDA Clause Set | `eucomply-nda-clauses` | $29 | https://buy.stripe.com/aFafZg1Mv92OdBI8gDbMQ07 |
-| EAA Accessibility Statement | `eucomply-eaa-statement` | $39 | https://buy.stripe.com/3cI7sK2Qz3IugNUgN9bMQ08 |
-| Client Compliance Report Kit | `eucomply-report-kit` | $69 | https://buy.stripe.com/00wdR8bn5a6S0OWeF1bMQ09 |
-| EUComply Complete Template Bundle | `eucomply-template-bundle` | $149 | https://buy.stripe.com/eVqaEW0Iren855c68vbMQ0a |
-| EU Compliance E-book Bundle | `eu-compliance-ebook-bundle` | $29 | https://buy.stripe.com/fZu9AScr9a6SbtA68vbMQ0b |
-| Support for Mahope open source (donation, valgfrit beløb) | `support-mahope-oss` | fra 10 kr. | https://donate.stripe.com/7sYeVcbn50wieFM8gDbMQ0c |
+| Produkt | product_key | Pris | Betalingslink | Status |
+|---|---|---|---|---|
+| Clean Copy Pro | `clean-copy-pro` | $19/år | https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00 | aktiv |
+| DeskUptime Pro | `deskuptime-pro` | $19 engang, 3 maskiner | https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01 | aktiv, **på pause** (`buyable: false`) |
+| Transmute Desktop | `transmute-desktop` | $19 engang, 3 maskiner | https://buy.stripe.com/eVqbJ0dvdbaW55cgN9bMQ02 | aktiv |
+| EUComply Pro | `eucomply-pro` | $79/år pr. website | https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03 | aktiv |
+| Page Profile Pro | `page-profile-pro` | $19/år | https://buy.stripe.com/9B6eVcgHp7YK69ggN9bMQ04 | aktiv |
+| Clean Copy Pro Lifetime | `clean-copy-pro` (lifetime) | $39 engang, første 100 køb | https://buy.stripe.com/aFadR81Mv6UGgNU68vbMQ0d | aktiv |
+| Page Profile Pro Lifetime | `page-profile-pro` (lifetime) | $39 engang, første 100 køb | https://buy.stripe.com/8x2cN42Qz0wifJQgN9bMQ0e | aktiv |
+| EUComply Pro Lifetime | `eucomply-pro` (lifetime) | $149 engang pr. website, første 100 køb | https://buy.stripe.com/28E5kC3UDcf0btA2WjbMQ0f | aktiv |
+| GDPR DPA template | `eucomply-dpa` | $59 | https://buy.stripe.com/bJe7sK8aT4My7dk7czbMQ05 | aktiv |
+| NIS2 / DORA Vendor Clause Set | `eucomply-nis2-clauses` | $49 | https://buy.stripe.com/4gM4gydvd92OapwgN9bMQ06 | aktiv |
+| Mutual NDA Clause Set | `eucomply-nda-clauses` | $29 | https://buy.stripe.com/aFafZg1Mv92OdBI8gDbMQ07 | aktiv |
+| EAA Accessibility Statement | `eucomply-eaa-statement` | $39 | https://buy.stripe.com/3cI7sK2Qz3IugNUgN9bMQ08 | aktiv |
+| Client Compliance Report Kit | `eucomply-report-kit` | $69 | https://buy.stripe.com/00wdR8bn5a6S0OWeF1bMQ09 | aktiv |
+| EUComply Complete Template Bundle | `eucomply-template-bundle` | $149 | https://buy.stripe.com/eVqaEW0Iren855c68vbMQ0a | aktiv |
+| EU Compliance E-book Bundle | `eu-compliance-ebook-bundle` | $29 | https://buy.stripe.com/fZu9AScr9a6SbtA68vbMQ0b | aktiv |
+| Support for Mahope open source (donation, valgfrit beløb) | `support-mahope-oss` | fra 10 kr. | https://donate.stripe.com/7sYeVcbn50wieFM8gDbMQ0c | aktiv |
 
 Stripe vælger valuta efter kundens land; priserne vises også i EUR og DKK.
 Efter betaling lander køberen på `https://mahope.tools/thanks?session_id=…`,
 som viser licensnøgle eller downloadlinks. Det samme sendes pr. mail fra
 orders@mahoje.dk.
+
+## Genåbnet 22/12-2026, og DeskUptime Pro på pause
+
+Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro,
+skabelonerne og e-bogspakken var lukket fra 22/11 til 22/12-2026. Alle produkter
+har igen `"status": "active"` i `tools/stripe_catalog.json`, og `/api/checkout`
+svarer 200 for alle tre produkter, den kender.
+
+DeskUptime Pro kan ikke købes endnu: Desktop 0.2.7 og CLI 0.2.8 aktiverer mod den
+gamle licensudbyder og kan ikke bruge en ny nøgle. Katalogen har derfor
+`"buyable": false` på produktet. Det flag styrer alt:
+
+- `build_sites.py` bytter hver købsknap i `dist/` ud med `paused_notice`.
+  Kildesiderne i `site/` beholder knappen.
+- `/api/checkout?product=deskuptime-pro` svarer 200 med `buyable: false` og
+  `checkout_url: null`.
+- `tools/check_stripe_ctas.py` er rød, hvis linket alligevel står i `dist/`
+  eller i `README.md`, eller hvis produktsiderne ikke siger, at salget er på pause.
+
+**Åbn salget igen** (når Desktop 0.2.8 og CLI 0.2.9 er udgivet): sæt
+`"buyable": true`, sæt købslinket ind i `README.md` igen, og push. Se
+`tools/paused_sales.py`.
 
 ## Lifetime (founding-pris, 27/9)
 

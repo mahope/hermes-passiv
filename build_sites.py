@@ -28,9 +28,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 from brand import BRANDS, BRAND_DIR  # noqa: E402
 import book_reader  # noqa: E402
 import pagepass  # noqa: E402
+import paused_sales  # noqa: E402
 from route_inventory import load_inventory  # noqa: E402
 SITE = ROOT / "site"
 DIST = ROOT / "dist"
+# Produkter med `buyable: false` i katalogen: knappen byttes ud med en besked.
+PAUSED = paused_sales.paused()
 AUDITEDWP_DIR = Path(os.environ.get("AUDITEDWP_DIR") or (ROOT.parent / "auditedwp"))
 AUDITEDWP_DESKUPTIME = AUDITEDWP_DIR / "site" / "deskuptime"
 # The auditedwp tool pages load /assets/site.css and /assets/site.js from the
@@ -1534,6 +1537,9 @@ def write_site(site: Site, local: dict, global_idx: dict, kv_id: str, pairs: dic
         text = rewrite_text(site, text, is_html, local, global_idx)
         if is_html:
             text = strip_duplicate_pageviews(text)
+            text = paused_sales.pause_html(text, PAUSED)
+        elif dest == "_worker.js":
+            text = paused_sales.pause_worker(text, PAUSED)
         out.write_text(text, encoding="utf-8", errors="surrogateescape")
 
     idx_cfg = site.cfg.get("index_from")

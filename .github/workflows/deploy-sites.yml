@@ -17,6 +17,7 @@ on:
       - 'build_sites.py'
       - 'tools/brand.py'
       - 'tools/pagepass.py'
+      - 'tools/paused_sales.py'
       - 'tools/route_inventory.py'
       - 'tools/route_inventory.json'
       - 'tools/check_sitemaps.py'

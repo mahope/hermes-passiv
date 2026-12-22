@@ -16,6 +16,7 @@
     "clean-copy-pro": {
       "name": "Clean Copy Pro",
       "kind": "license",
+      "status": "active",
       "price_usd": 19,
       "price": "$19/år",
       "price_note": "yearly subscription",
@@ -97,6 +98,14 @@
     "deskuptime-pro": {
       "name": "DeskUptime Pro",
       "kind": "license",
+      "status": "active",
+      "buyable": false,
+      "buyable_note": "Sat på pause 22/12-2026: DeskUptime Desktop 0.2.7 og CLI 0.2.8 aktiverer licenser mod den gamle udbyder og kan ikke bruge en ny nøgle. Sæt til true, når Desktop 0.2.8 og CLI 0.2.9 er udgivet, og byg. Se tools/paused_sales.py.",
+      "paused_notice": {
+        "en": "<strong>DeskUptime Pro is back on sale in a few days.</strong> Write to {contact} to hear when it opens",
+        "da": "<strong>DeskUptime Pro kommer tilbage om få dage.</strong> Skriv til {contact}, så får du besked, når salget åbner"
+      },
+      "paused_contact": "support@deskuptime.com",
       "price_usd": 19,
       "price": "$19 engang",
       "price_note": "one-time, 3 machines",
@@ -248,6 +257,7 @@
     "transmute-desktop": {
       "name": "Transmute Desktop",
       "kind": "license",
+      "status": "active",
       "price_usd": 19,
       "price": "$19 engang",
       "price_note": "one-time, 3 machines",
@@ -259,6 +269,7 @@
     "eucomply-pro": {
       "name": "EUComply Pro",
       "kind": "license",
+      "status": "active",
       "price_usd": 79,
       "price": "$79/år pr. website",
       "price_note": "yearly subscription per website",
@@ -412,6 +423,7 @@
     "page-profile-pro": {
       "name": "Page Profile Pro",
       "kind": "license",
+      "status": "active",
       "price_usd": 19,
       "price": "$19/år",
       "price_note": "yearly subscription",
@@ -540,6 +552,7 @@
     "eucomply-dpa": {
       "name": "GDPR DPA template",
       "kind": "download",
+      "status": "active",
       "price_usd": 59,
       "price": "$59",
       "price_note": "one-time",
@@ -549,6 +562,7 @@
     "eucomply-nis2-clauses": {
       "name": "NIS2 / DORA Vendor Clause Set",
       "kind": "download",
+      "status": "active",
       "price_usd": 49,
       "price": "$49",
       "price_note": "one-time",
@@ -558,6 +572,7 @@
     "eucomply-nda-clauses": {
       "name": "Mutual NDA Clause Set",
       "kind": "download",
+      "status": "active",
       "price_usd": 29,
       "price": "$29",
       "price_note": "one-time",
@@ -567,6 +582,7 @@
     "eucomply-eaa-statement": {
       "name": "EAA Accessibility Statement",
       "kind": "download",
+      "status": "active",
       "price_usd": 39,
       "price": "$39",
       "price_note": "one-time",
@@ -576,6 +592,7 @@
     "eucomply-report-kit": {
       "name": "Client Compliance Report Kit",
       "kind": "download",
+      "status": "active",
       "price_usd": 69,
       "price": "$69",
       "price_note": "one-time",
@@ -585,6 +602,7 @@
     "eucomply-template-bundle": {
       "name": "EUComply Complete Template Bundle",
       "kind": "download",
+      "status": "active",
       "price_usd": 149,
       "price": "$149",
       "price_note": "one-time",
@@ -594,6 +612,7 @@
     "eu-compliance-ebook-bundle": {
       "name": "EU Compliance E-book Bundle",
       "kind": "download",
+      "status": "active",
       "price_usd": 29,
       "price": "$29",
       "price_note": "one-time",
@@ -603,6 +622,7 @@
     "support-mahope-oss": {
       "name": "Support for Mahoje open source",
       "kind": "donation",
+      "status": "active",
       "price_usd": null,
       "price": "fra 10 kr.",
       "price_min": {
