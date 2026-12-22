@@ -23,7 +23,7 @@ const ok = (navn, cond, info = '') => { if (cond) pass++; else { fail++; console
 
 // En lille verden: dokument med lyttere, falsk ur og falsk setTimeout, så de 15
 // sekunder kan spoles uden at vente.
-function verden({ umami = true, kaster = false, host = 'mahope.tools', path = '/', search = '', lager = {}, nav = {} } = {}) {
+function verden({ umami = true, kaster = false, host = 'mahope.tools', path = '/', search = '', nav = {} } = {}) {
   const lyttere = {};
   const kald = [];
   const timere = [];
@@ -31,7 +31,6 @@ function verden({ umami = true, kaster = false, host = 'mahope.tools', path = '/
   const win = {
     umami: umami ? { track: (...a) => { if (kaster) throw new Error('boom'); kald.push(a); } } : undefined,
     navigator: nav,
-    sessionStorage: lager && { getItem: (k) => lager[k] ?? null, setItem: (k, v) => { lager[k] = v; } },
   };
   const ctx = {
     window: win,
@@ -41,10 +40,18 @@ function verden({ umami = true, kaster = false, host = 'mahope.tools', path = '/
     Date: { now: () => nu },
     setTimeout: (fn, ms) => { timere.push({ fn, ms }); return timere.length; },
   };
+  // Enhver berøring af browserens lager noteres. Lageret har en gammel kampagne,
+  // så en læsning også ville kunne ses på linket.
+  const roert = [];
+  const lager = { getItem: () => '{"utm_source":"gemt"}', setItem: () => {} };
+  for (const obj of [ctx, win]) for (const navn of ['sessionStorage', 'localStorage']) {
+    Object.defineProperty(obj, navn, { get: () => { roert.push(navn); return lager; } });
+  }
+  Object.defineProperty(ctx.document, 'cookie', { get: () => { roert.push('cookie'); return ''; }, set: () => { roert.push('cookie'); } });
   vm.createContext(ctx);
   vm.runInContext(kilde, ctx);
   return {
-    kald, lyttere, win,
+    kald, lyttere, win, roert, location: ctx.location,
     send: (type, event) => (lyttere[type] || []).forEach((l) => l.fn(event)),
     spol: (ms) => { nu += ms; const k = timere.splice(0); k.forEach((t) => t.fn()); return k.length; },
   };
@@ -160,38 +167,35 @@ const klik = (a, extra = {}) => ({ type: 'click', button: 0, target: a, ...extra
 const CC = 'https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00';
 const stripe = (href = CC) => link(href, new URL(href).host);
 {
-  const lager = {};
-  verden({ host: 'cleancopy.tools', path: '/da/', search: '?utm_source=nyheds brev&utm_medium=email&x=1', lager });
-  ok('utm gemmes ved første sidevisning, renset', lager.mahope_utm === '{"utm_source":"nyheds-brev","utm_medium":"email"}', JSON.stringify(lager));
-  const v = verden({ host: 'cleancopy.tools', path: '/blog/copy-table.html', search: '?utm_source=senere', lager });
+  const v = verden({ host: 'cleancopy.tools', path: '/blog/copy-table.html', search: '?utm_source=nyheds brev&utm_medium=email&x=1' });
   const a = stripe();
   v.send('click', klik(a));
-  ok('købslinket får reference og den første kildes utm', a.href === CC + '?client_reference_id=cleancopy_blog-copy-table_nyheds-brev&utm_source=nyheds-brev&utm_medium=email', a.href);
+  ok('købslinket får reference og sidens egne utm, renset', a.href === CC + '?client_reference_id=cleancopy_blog-copy-table_nyheds-brev&utm_source=nyheds-brev&utm_medium=email', a.href);
   ok('udgående klik har ren adresse, og checkout-klik har produkt og kilde',
     JSON.stringify(v.kald) === JSON.stringify([['Outbound Link: Click', { url: CC }], ['checkout-klik', { product: 'clean-copy-pro', source: 'nyheds-brev' }]]), JSON.stringify(v.kald));
   const foer = a.href;
   v.send('click', klik(a));
   ok('andet klik ændrer intet', a.href === foer && v.kald[2][1].url === CC, a.href);
+  ok('intet lager eller cookie røres med kampagne', v.roert.length === 0, JSON.stringify(v.roert));
 }
 {
-  const lager = {};
-  const v = verden({ host: 'mahope.tools', lager });
+  const v = verden({ host: 'mahope.tools' });
   const a = stripe();
   v.send('click', klik(a));
-  ok('uden kampagne: direct, og intet gemmes', a.href === CC + '?client_reference_id=mahope_home_direct' && Object.keys(lager).length === 0, a.href);
+  ok('uden kampagne i adressen: direct, intet gammelt fra lageret', a.href === CC + '?client_reference_id=mahope_home_direct' && v.roert.length === 0, a.href + JSON.stringify(v.roert));
+}
+{
+  const v = verden({ host: 'mahope.tools', search: '?utm_source=foer' });
+  v.location.search = '?utm_source=nu';
+  const a = stripe();
+  v.send('click', klik(a));
+  ok('adressen læses i klikøjeblikket', a.href.includes('client_reference_id=mahope_home_nu&utm_source=nu'), a.href);
 }
 for (const nav of [{ doNotTrack: '1' }, { globalPrivacyControl: true }]) {
-  const lager = {};
-  const v = verden({ search: '?utm_source=x', lager, nav });
+  const v = verden({ search: '?utm_source=x', nav });
   const a = stripe();
   v.send('click', klik(a));
-  ok('DNT/GPC: linket er urørt, og intet gemmes ' + JSON.stringify(nav), a.href === CC && Object.keys(lager).length === 0 && v.kald[1][1].source === 'direct', a.href);
-}
-{
-  const v = verden({ lager: null, search: '?utm_source=x' });
-  const a = stripe();
-  v.send('click', klik(a));
-  ok('spærret sessionStorage: kampagnen på siden selv følger stadig med', a.href.includes('utm_source=x'), a.href);
+  ok('DNT/GPC: linket er urørt, og intet gemmes ' + JSON.stringify(nav), a.href === CC && v.roert.length === 0 && v.kald[1][1].source === 'direct', a.href);
 }
 {
   const v = verden({ host: 'cleancopy.tools', path: '/' + 'a'.repeat(400), search: '?utm_source=' + 'b'.repeat(400) });

@@ -10,9 +10,9 @@
 //
 // A checkout link also gets `client_reference_id` (`<site>_<page>_<utm_source>`)
 // and the visitor's utm_* tags, so a sale can be traced to the campaign it came
-// from. The tags are read from the landing URL and kept in sessionStorage, for
-// this tab only, and only when the URL had any. With Do Not Track or Global
-// Privacy Control nothing is stored and the link is left as it is.
+// from. The tags are read from the current page's URL at the moment of the click
+// and are never written to the browser (no storage, no cookies). With Do Not
+// Track or Global Privacy Control the link is left as it is.
 (function () {
   "use strict";
 
@@ -20,7 +20,6 @@
     "rar", "gz", "zip", "avi", "mov", "mp4", "mpeg", "wmv", "midi", "mp3", "wav", "wma", "dmg"];
 
   var UTM_FIELDS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
-  var UTM_STORE = "mahope_utm";
   // Payment link id -> product key. tests/site-events.test.mjs holds it against
   // tools/stripe_catalog.json.
   var CHECKOUT_LINKS = {
@@ -52,17 +51,14 @@
     return nav.doNotTrack === "1" || nav.doNotTrack === "yes" || window.doNotTrack === "1" || nav.globalPrivacyControl === true;
   }
 
-  // The first page view with tags wins: that is the visit's source.
+  // Only this page's own URL: keeping the tags for later pages would need consent.
   function campaign() {
-    var stored = null, found = {}, any = false;
-    try { stored = JSON.parse(window.sessionStorage.getItem(UTM_STORE)); } catch (e) { /* storage blocked */ }
-    if (stored && typeof stored === "object") return stored;
+    var found = {};
     var query = new URLSearchParams(location.search || "");
     UTM_FIELDS.forEach(function (name) {
       var value = tag(query.get(name), 150);
-      if (value) { found[name] = value; any = true; }
+      if (value) found[name] = value;
     });
-    if (any) try { window.sessionStorage.setItem(UTM_STORE, JSON.stringify(found)); } catch (e) { /* storage blocked */ }
     return found;
   }
 
@@ -123,7 +119,6 @@
     } catch (e) { /* see send() */ }
   }
 
-  try { if (!optedOut()) campaign(); } catch (e) { /* see send() */ }
   document.addEventListener("click", onClick, true);
   document.addEventListener("auxclick", onClick, true);
   document.addEventListener("submit", onSubmit, true);
