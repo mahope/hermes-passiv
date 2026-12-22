@@ -7,10 +7,10 @@ Målt 3/10 på `site/`:
   - `site/license-lookup.html` skrev «Moving to a new computer? Deactivate the
     key in the old install first — **it is one click in the app** — or write to
     support@mahope.tools and **we free up the seat**». Begge halve er falske.
-    Den første fordi de to betalte desktop-apps (`mahope/transmute` v0.2.1,
-    `mahope/deskuptime` desktop-v0.2.7) ringer stadig til
-    `api.lemonsqueezy.com`, så de har ingen deaktiveringsknap overhovedet — målt
-    i de shippede binære, se ❓ i planen. Den anden fordi den er præcis den
+    Den første fordi de betalte desktop-apps dengang ringede til en lukket
+    udbyder og ikke kunne deaktivere — målt i de shippede binære. DeskUptime
+    Desktop kan fra 0.2.8 (22/12-2026); Transmute v0.2.1 kan stadig ikke, så
+    løftet «i appen» er fortsat falsk som generelt råd. Den anden fordi den er præcis den
     menneskelige indsats missionen forbyder: missionen spørger «tjener det stadig
     penge, når Mads rejser væk i tre måneder?», og en kunde der rammer
     «Device limit reached» på sin fjerde maskine kan kun skrive til ham.

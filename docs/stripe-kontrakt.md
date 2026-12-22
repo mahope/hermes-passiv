@@ -13,7 +13,7 @@ Payment Links; nøglerne ligger kun i Bitwarden og som secrets på workeren.
 | Produkt | product_key | Pris | Betalingslink | Status |
 |---|---|---|---|---|
 | Clean Copy Pro | `clean-copy-pro` | $19/år | https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00 | aktiv |
-| DeskUptime Pro | `deskuptime-pro` | $19 engang, 3 maskiner | https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01 | aktiv, **på pause** (`buyable: false`) |
+| DeskUptime Pro | `deskuptime-pro` | $19 engang, 3 maskiner | https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01 | aktiv |
 | Transmute Desktop | `transmute-desktop` | $19 engang, 3 maskiner | https://buy.stripe.com/eVqbJ0dvdbaW55cgN9bMQ02 | aktiv |
 | EUComply Pro | `eucomply-pro` | $79/år pr. website | https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03 | aktiv |
 | Page Profile Pro | `page-profile-pro` | $19/år | https://buy.stripe.com/9B6eVcgHp7YK69ggN9bMQ04 | aktiv |
@@ -34,25 +34,28 @@ Efter betaling lander køberen på `https://mahope.tools/thanks?session_id=…`,
 som viser licensnøgle eller downloadlinks. Det samme sendes pr. mail fra
 orders@mahoje.dk.
 
-## Genåbnet 22/12-2026, og DeskUptime Pro på pause
+## Genåbnet 22/12-2026, og flaget `buyable`
 
 Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro,
 skabelonerne og e-bogspakken var lukket fra 22/11 til 22/12-2026. Alle produkter
 har igen `"status": "active"` i `tools/stripe_catalog.json`, og `/api/checkout`
 svarer 200 for alle tre produkter, den kender.
 
-DeskUptime Pro kan ikke købes endnu: Desktop 0.2.7 og CLI 0.2.8 aktiverer mod den
-gamle licensudbyder og kan ikke bruge en ny nøgle. Katalogen har derfor
-`"buyable": false` på produktet. Det flag styrer alt:
+DeskUptime Pro blev åbnet som den sidste, da Desktop 0.2.8 og CLI 0.2.9 var
+udgivet. De aktiverer nøglen hos `mahope.tools/api/license`; ældre versioner kan
+ikke bruge en ny nøgle. CLI'en hentes med curl eller Homebrew, indtil npm har 0.2.9.
+
+Et aktivt produkt kan sættes på pause med `"buyable": false` i katalogen. Det flag
+styrer alt:
 
 - `build_sites.py` bytter hver købsknap i `dist/` ud med `paused_notice`.
   Kildesiderne i `site/` beholder knappen.
-- `/api/checkout?product=deskuptime-pro` svarer 200 med `buyable: false` og
+- `/api/checkout?product=<product_key>` svarer 200 med `buyable: false` og
   `checkout_url: null`.
 - `tools/check_stripe_ctas.py` er rød, hvis linket alligevel står i `dist/`
   eller i `README.md`, eller hvis produktsiderne ikke siger, at salget er på pause.
 
-**Åbn salget igen** (når Desktop 0.2.8 og CLI 0.2.9 er udgivet): sæt
+**Åbn salget igen:** sæt
 `"buyable": true`, sæt købslinket ind i `README.md` igen, og push. Se
 `tools/paused_sales.py`.
 

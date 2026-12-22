@@ -35,7 +35,7 @@ The same tools, licensed for a team. A license key activates against
 | Product | Price |
 |---|---|
 | [Clean Copy Pro](https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00) — custom cleanup rules with regex support | $19/year |
-| [DeskUptime Pro](https://deskuptime.com/#pro) — 3 machines, back on sale in a few days | $19 once |
+| [DeskUptime Pro](https://buy.stripe.com/7sY9AS9eX3Iu418fJ5bMQ01) — 3 machines | $19 once |
 | [Transmute Desktop](https://buy.stripe.com/eVqbJ0dvdbaW55cgN9bMQ02) — 3 machines | $19 once |
 | [Page Profile Pro](https://buy.stripe.com/9B6eVcgHp7YK69ggN9bMQ04) | $19/year |
 | [EUComply Pro](https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03) — per website | $79/year |

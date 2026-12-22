@@ -102,8 +102,7 @@
       "name": "DeskUptime Pro",
       "kind": "license",
       "status": "active",
-      "buyable": false,
-      "buyable_note": "Sat på pause 22/12-2026: DeskUptime Desktop 0.2.7 og CLI 0.2.8 aktiverer licenser mod den gamle udbyder og kan ikke bruge en ny nøgle. Sæt til true, når Desktop 0.2.8 og CLI 0.2.9 er udgivet, og byg. Se tools/paused_sales.py.",
+      "buyable": true,
       "paused_notice": {
         "en": "<strong>DeskUptime Pro is back on sale in a few days.</strong> Write to {contact} to hear when it opens",
         "da": "<strong>DeskUptime Pro kommer tilbage om få dage.</strong> Skriv til {contact}, så får du besked, når salget åbner"

@@ -43,6 +43,7 @@ on:
       - 'tools/check_asset_instructions.py'
       - 'tools/build_clean_copy_archives.py'
       - 'tools/check_product_copy.py'
+      - 'tools/make_blog_down_alert.py'
       # Gatestrækket `jsonld-types` dømmer strukturerede data på hver udgivet
       # side. Uden portens egen fil i filteret kunne en push, der kun tilføjer
       # en ny fejlform til porten, springe netop den port over som afgør om

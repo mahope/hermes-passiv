@@ -79,8 +79,9 @@ number is looked up together with a hash of your email address.</p>
 <h2>Licenses</h2>
 <p>Paid tools check their license online against a license endpoint on
 <code>mahope.tools</code>. That check sends your license key and a
-device identifier — a random value the app generates for the machine or browser
-profile it runs on, not a hardware serial number. The tools work offline if the
+device identifier. In most tools that is a random value generated for the machine or
+browser profile. DeskUptime makes it from the name of your computer. It is never a
+hardware serial number. The tools work offline if the
 check cannot complete, and a temporary answer is cached for a short period so a
 server outage does not lock you out.</p>
 <p>We do not create an account for you. The license key and its device
@@ -99,6 +100,23 @@ sensitive in a public report form.</p>
 entirely on your device. No scanned URL, copied text, scan result or file is
 uploaded to us. Those apps make network requests only to the sites
 <em>you</em> ask them to check, plus the license check described above.</p>
+
+<h2>Clean Copy browser extension</h2>
+<p>The extension reads the text you select only when you ask it to copy, and converts
+it on your device. The text, the pages you visit and your clipboard are never sent to us.
+Your chosen mode, cleanup rules, license key and device identifier are stored in the
+browser on your device.</p>
+<p>The free version makes no network requests. If you enter a Pro license key, the
+extension sends the key, the random device identifier and the product name to
+<code>mahope.tools</code> when you activate or remove the license, when you open its
+settings, and otherwise when the extension starts working and the last successful check is
+more than a day old. We store the device identifier with the license, with the dates the
+device was first and last activated, so we can enforce the device limit. Removing the
+license in the extension deletes the identifier from the license, provided the extension
+can reach <code>mahope.tools</code>.</p>
+<p>The use of information received from Google APIs will adhere to the
+<a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store User Data Policy</a>,
+including the Limited Use requirements.</p>
 
 <h2>Third parties</h2>
 <p>We use Stripe for payments, Resend for transactional email and Cloudflare for

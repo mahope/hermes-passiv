@@ -48,6 +48,21 @@ ROOT = Path(__file__).resolve().parent.parent
 GENERATOR = ROOT / "tools/make_blog_da_mirrors_461.py"
 STANDARD_HIDDEN = {"head", "script", "style", "template", "noscript"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+# Licensklienten (22/12-2026): Desktop 0.2.8 og CLI 0.2.9 aktiverer hos
+# mahope.tools; ældre versioner kan ikke bruge en ny nøgle. Siderne skal sige
+# fra hvilken version, og den gamle indrømmelse må ikke komme tilbage.
+DESKTOP_VERSION = "0.2.8"
+OLD_LICENSE_CLAIMS = (
+    "version 0.2.7",
+    "previous licence provider",
+    "previous provider",
+    "tidligere licensudbyder",
+    "do not unlock yet",
+    "låser endnu ikke op",
+)
+DESKTOP_LINK = re.compile(r"/desktop-v(\d+\.\d+\.\d+)|DeskUptime_(\d+\.\d+\.\d+)_")
+DOWN_ALERT_GENERATOR = "tools/make_blog_down_alert.py"
 PUBLIC_CHECKS = (
     (
         "site/deskuptime/index.html",
@@ -56,14 +71,17 @@ PUBLIC_CHECKS = (
             "no central server",
             "no telemetry",
             "your data never leaves your computer",
-            "to mahope.tools over https",
+            *OLD_LICENSE_CLAIMS,
         ),
         (
             "the desktop app asks for the key the first time you start it",
             "your url list and check results stay on your machine and are not uploaded to a central monitoring service",
             "the licence key, a stable device id and the product identifier deskuptime-pro",
             "and receives the licence status",
-            "to the app's previous licence provider",
+            "to mahope.tools over https when you enter the key",
+            "current version 0.2.8",
+            "version 0.2.8 and later activate the key with mahope.tools, and so does the cli from version 0.2.9",
+            "if you use the cli from npm, you need 0.2.9 or later",
         ),
     ),
     (
@@ -72,14 +90,17 @@ PUBLIC_CHECKS = (
             "ingen phone-home",
             "ingen central server",
             "ingen telemetri",
-            "til mahope.tools over https",
+            *OLD_LICENSE_CLAIMS,
         ),
         (
             "desktop-appen beder om nøglen, første gang du starter den",
             "din url-liste og dine tjekresultater bliver på din maskine og uploades ikke til en central monitoreringstjeneste",
             "licensnøglen, et stabilt device-id og produktidentifieren deskuptime-pro",
             "og modtager licensstatus",
-            "til appens tidligere licensudbyder",
+            "til mahope.tools over https når du indtaster nøglen",
+            "nuværende version 0.2.8",
+            "fra version 0.2.8 aktiverer appen nøglen hos mahope.tools, og det gør cli'en også fra version 0.2.9",
+            "bruger du cli'en fra npm, skal den også være 0.2.9 eller nyere",
         ),
     ),
     (
@@ -91,10 +112,12 @@ PUBLIC_CHECKS = (
             "no telemetry",
             "your data never leaves your computer",
             "no license server",
+            *OLD_LICENSE_CLAIMS,
         ),
         (
             "your monitoring urls and check results stay on your machine and are not uploaded to a central monitoring service",
-            "sends the licence key, a stable device id and the product identifier deskuptime-pro to a licence server over https",
+            "sends the licence key, a stable device id and the product identifier deskuptime-pro to mahope.tools over https",
+            "the desktop app from version 0.2.8 and the cli from version 0.2.9",
         ),
     ),
     (
@@ -104,12 +127,23 @@ PUBLIC_CHECKS = (
             "licensnøglen aktiveres offline",
             "pro-nøglen er en checksum genereret fra din hardware",
             "ingen licensserver",
+            *OLD_LICENSE_CLAIMS,
         ),
         (
-            "i version 0.2.7 tjekker appen stadig nøglen hos appens tidligere licensudbyder",
+            "desktop-appen fra version 0.2.8 og cli'en fra version 0.2.9 aktiverer nøglen hos mahope.tools",
             "url-liste og tjekresultater bliver på din maskine og uploades ikke til en central monitoreringstjeneste",
-            "i version 0.2.7 tjekker appen stadig nøglen hos appens tidligere licensudbyder",
+            "hent cli'en med curl eller homebrew, indtil npm har 0.2.9",
         ),
+    ),
+    (
+        "site/blog/get-notified-when-website-goes-down.html",
+        OLD_LICENSE_CLAIMS,
+        ("the app does that with mahope.tools from version 0.2.8, and the cli from version 0.2.9",),
+    ),
+    (
+        "site/da/blog/faa-besked-naar-hjemmeside-er-nede.html",
+        OLD_LICENSE_CLAIMS,
+        ("det gør appen hos mahope.tools fra version 0.2.8, og cli'en fra version 0.2.9",),
     ),
 )
 GENERATOR_FORBIDDEN = (
@@ -117,11 +151,12 @@ GENERATOR_FORBIDDEN = (
     "licensnøglen aktiveres offline",
     "pro-nøglen er en checksum genereret fra din hardware",
     "ingen licensserver",
+    *OLD_LICENSE_CLAIMS,
 )
 GENERATOR_REQUIRED = (
-    "i version 0.2.7 tjekker appen stadig nøglen hos appens tidligere licensudbyder",
+    "desktop-appen fra version 0.2.8 og cli'en fra version 0.2.9 aktiverer nøglen hos mahope.tools",
     "url-liste og tjekresultater bliver på din maskine og uploades ikke til en central monitoreringstjeneste",
-    "i version 0.2.7 tjekker appen stadig nøglen hos appens tidligere licensudbyder",
+    "hent cli'en med curl eller homebrew, indtil npm har 0.2.9",
 )
 
 # Sider hvor kunden indtaster en Clean Copy Pro-nøgle. Her er et absolutt
@@ -616,8 +651,23 @@ def generated_blog_copy() -> tuple[str, Path]:
     return module.m.build(page), Path(module.m.ROOT).resolve()
 
 
-def collect_problems() -> list[str]:
+def check_desktop_links(sources: dict[str, str]) -> list[str]:
+    """Hvert link til desktop-appen skal hente den version, der kan aktivere en nøgle."""
     problems = []
+    for relative, raw in sorted(sources.items()):
+        found = {a or b for a, b in DESKTOP_LINK.findall(raw)}
+        problems += [f"{relative}: linker til DeskUptime Desktop {version}, ikke {DESKTOP_VERSION}"
+                     for version in sorted(found - {DESKTOP_VERSION})]
+    return problems
+
+
+def desktop_link_sources() -> dict[str, str]:
+    generator = (ROOT / DOWN_ALERT_GENERATOR).read_text(encoding="utf-8")
+    return {**site_pages(), DOWN_ALERT_GENERATOR: generator}
+
+
+def collect_problems() -> list[str]:
+    problems = check_desktop_links(desktop_link_sources())
     for relative, forbidden, required in PUBLIC_CHECKS:
         text = (ROOT / relative).read_text(encoding="utf-8")
         problems.extend(check_text(relative, text, forbidden, required))
@@ -854,6 +904,19 @@ def self_test() -> int:
     # `negative`-liste nedenfor, fordi et grønt scenarie i `scenarios` tælles
     # som et fejlende scenarie.
 
+    # DeskUptime: hver fil, hvor det nye versionsløfte mangler, eller den gamle
+    # indrømmelse står ved siden af det, og et link til den gamle app.
+    for relative, forbidden, required in PUBLIC_CHECKS:
+        body = (ROOT / relative).read_text(encoding="utf-8")
+        scenarios.append((f"{relative} uden CLI-versionen, der kan aktivere",
+                          check_text(relative, body.replace("0.2.9", "0.2.x"), forbidden, required)))
+        scenarios.append((f"{relative} med den gamle indrømmelse tilbage", check_text(
+            relative, body + "<p>In version 0.2.7 it still asks the app's previous provider.</p>",
+            forbidden, required)))
+        scenarios += [(f"{relative} med {what}", check_desktop_links({relative: body + stale})) for what, stale in (
+            ("et link til desktop-v0.2.7", "releases/download/desktop-v0.2.7/x.zip"),
+            ("et gammelt filnavn", "desktop-v0.2.8/DeskUptime_0.2.7_x64-setup.exe"))]
+
     # Positiv kontrol: de rigtige filer skal være grønne, ellers er porten
     # grøn fordi den intet kan.
     positive = [f"{relative}: {problem}" for relative, (forbidden, required) in cases.items()
@@ -867,11 +930,14 @@ def self_test() -> int:
     positive += [f"{SCANNER_GENERATOR}: {problem}" for problem
                  in check_generator(SCANNER_GENERATOR, SCANNER_GENERATOR_FORBIDDEN, SCANNER_REQUIRED_DA)]
     positive += anchor_problems(SCANNER_GENERATOR, "site/compliance-ai.html")
+    positive += check_desktop_links(desktop_link_sources())
+    positive += [problem for relative, forbidden, required in PUBLIC_CHECKS for problem in check_text(
+        relative, (ROOT / relative).read_text(encoding="utf-8"), forbidden, required)]
     # Overfladeposten skal være grøn på de *rigtige* 299 sider. Uden denne
     # kontrol kan den nye regel være grøn fordi den ingenting kan se.
     positive += [f"overflade: {problem}" for problem in check_claim_surface(site_pages())]
     positive_controls = (len(cases) + len(guide_cases) + len(GUIDE_GENERATOR_CHECKS)
-                         + len(scanner_cases) + 3)
+                         + len(scanner_cases) + len(PUBLIC_CHECKS) + 4)
 
     # Negativ kontrol: en kvalificeret påstand er ikke en forbudt påstand.
     qualified = ('<p>Your text never leaves this page. If you activate a Pro key, that key and a '
