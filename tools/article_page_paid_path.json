@@ -28,16 +28,12 @@
       "reason": "Ikke afklaret. Ugerapporterne 2026-42 til 2026-45 (genereret efter sidste grønne deploy 11/10-26) målte 7 besøg her, og siden har ingen købsknap. Opført 2/11-26 ved navneskiftet til Mahoje, så deploy-gaten ikke blev stående rød på trafiktal ingen havde nået at vurdere. Skal vurderes: sæt en knap på, eller skriv her hvorfor siden bevidst ikke har en."
     },
     {
-      "route": "/books/compliance-bundle",
-      "reason": "Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 2 målte besøg i ugerapport 2026-50 og ingen købsknap. De seks e-bøger i bundlen er gratis (CC BY-NC 4.0), og den betalte bundle er fjernet. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9)."
-    },
-    {
-      "route": "/books/eaa-shopify",
-      "reason": "Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 2 målte besøg i ugerapport 2026-50 og ingen købsknap. E-bogen er gratis som EPUB (CC BY-NC 4.0). Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9)."
-    },
-    {
       "route": "/da/guides",
-      "reason": "Rød i deploy-kørslen 20/12-26 (run 50668109208). Siden har 2 målte besøg i ugerapport 2026-50 og ingen købsknap. Siden er en oversigt over danske guides, ikke en salgsside. Salget af Clean Copy Pro, DeskUptime Pro, Transmute Desktop, EUComply Pro og EUComply-skabelonerne er lukket 22/11-2026 (`status: inactive` i `tools/stripe_catalog.json`; issue #9)."
+      "reason": "Oversigt over danske guides, ikke en salgsside. Siden nævner DeskUptime Pro og Page Profile Pro med pris og linker til deres egne sider, hvor købsknappen sidder; en knap her ville skulle vælge ét produkt på vegne af en læser, der leder efter en guide."
+    },
+    {
+      "route": "/scan",
+      "reason": "Siden har en købsknap, men porten kan ikke se den: pro-kortet med «Buy EUComply Pro — $79/year per website» tegnes af sidens eget script, når scanningen er færdig (`tools/pro_card.py` dømmer knappens pris og link). Før et resultat er der intet at sælge en rapport over, så knappen skal ikke stå i markup'en."
     }
   ]
 }
