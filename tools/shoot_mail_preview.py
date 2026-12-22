@@ -27,7 +27,7 @@ def main() -> int:
                 context = browser.new_context(viewport={"width": width, "height": 400}, color_scheme=scheme)
                 page = context.new_page()
                 for path in pages:
-                    page.goto(path.as_uri(), wait_until="networkidle")
+                    page.goto(path.as_uri(), wait_until="load")
                     over = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
                     broken = page.evaluate("[...document.images].filter(i => !i.naturalWidth).length")
                     if over > 0 or broken:

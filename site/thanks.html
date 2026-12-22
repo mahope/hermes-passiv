@@ -375,8 +375,14 @@
           navigator.clipboard.writeText(d.license_key).then(function () { copy.textContent = T.copied; });
         });
       }
+       // Stripe sætter købslinkets utm_* på denne adresse og ikke i sessionen, så
+       // de når kun ordren herfra. Workeren renser dem.
+       var UTM = '';
+       new URLSearchParams(location.search).forEach(function (v, k) {
+         if (/^utm_(source|medium|campaign|content|term)$/.test(k)) UTM += '&' + k + '=' + encodeURIComponent(v);
+       });
        function poll() {
-         fetch('/api/stripe/fulfillment?session_id=' + encodeURIComponent(sid))
+         fetch('/api/stripe/fulfillment?session_id=' + encodeURIComponent(sid) + UTM)
            .then(function (r) { return r.json().then(function (d) { return { code: r.status, d: d }; }); })
            .then(function (x) {
              if (x.code === 200 && x.d.ok) return show(x.d);

@@ -53,6 +53,12 @@ own server in the EU at <code>stats.mahoje.dk</code>. It sets no cookies, stores
 address and holds no personal data. What we see is aggregate: which pages were read,
 where visitors came from (referrer), and country, browser and device type. No data is
 shared with or sold to anyone.</p>
+<p>If you arrive through a link with campaign tags (<code>utm_source</code> and the
+like), your browser keeps those tags in <code>sessionStorage</code> until you close the
+tab. If you then click a buy button, the tags and the name of the page go along to
+Stripe, and we save them with the order so we can see which campaign led to a sale.
+They describe the link, not you. With <code>Do&nbsp;Not&nbsp;Track</code> or Global
+Privacy Control switched on, none of this happens.</p>
 
 <h2>Waitlist and email</h2>
 <p>When you sign up for a waitlist, we store the email address you type and the

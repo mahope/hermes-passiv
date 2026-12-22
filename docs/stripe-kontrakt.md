@@ -72,6 +72,19 @@ kundeportal. I `tools/stripe_catalog.json` står lifetime under
 `products.<key>.lifetime`, og en købsside med lifetime-knappen erklærer
 `"lifetime": true` i `offers`.
 
+## Hvor et køb kom fra
+
+`site/site-events.js` ligger på alle sider og klarer alle købsknapper ens. Et
+klik på et Stripe-link sender Umami-hændelsen `checkout-klik` med `product` og
+`source`, og linket får `client_reference_id` (`<site>_<side>_<utm_source>`) og
+besøgets utm_*. Med Do Not Track eller Global Privacy Control får linket intet.
+
+`client_reference_id` følger Checkout-sessionen. utm_* gør ikke: Stripe sætter
+dem kun på `/thanks`-adressen, og tak-siden sender dem videre. Workeren gemmer
+begge som `source` på `ful:<session>`, kun tegnene `A-Za-z0-9_-`, og viser dem
+aldrig i svaret til køberen. Et nyt betalingslink skal også ind i
+`CHECKOUT_LINKS`; testen holder listen mod kataloget.
+
 ## Kvitterings- og licensmailen
 
 Alle leveringsmails tegnes af `saleMail()` i `site/_worker.js` med ét fælles

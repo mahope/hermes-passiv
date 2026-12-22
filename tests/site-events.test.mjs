@@ -23,17 +23,20 @@ const ok = (navn, cond, info = '') => { if (cond) pass++; else { fail++; console
 
 // En lille verden: dokument med lyttere, falsk ur og falsk setTimeout, så de 15
 // sekunder kan spoles uden at vente.
-function verden({ umami = true, kaster = false, host = 'mahope.tools' } = {}) {
+function verden({ umami = true, kaster = false, host = 'mahope.tools', path = '/', search = '', lager = {}, nav = {} } = {}) {
   const lyttere = {};
   const kald = [];
   const timere = [];
   let nu = 1000;
   const win = {
     umami: umami ? { track: (...a) => { if (kaster) throw new Error('boom'); kald.push(a); } } : undefined,
+    navigator: nav,
+    sessionStorage: lager && { getItem: (k) => lager[k] ?? null, setItem: (k, v) => { lager[k] = v; } },
   };
   const ctx = {
     window: win,
-    location: { host },
+    location: { host, pathname: path, search },
+    URL, URLSearchParams,
     document: { addEventListener: (type, fn, capture) => { (lyttere[type] ||= []).push({ fn, capture }); } },
     Date: { now: () => nu },
     setTimeout: (fn, ms) => { timere.push({ fn, ms }); return timere.length; },
@@ -151,6 +154,58 @@ const klik = (a, extra = {}) => ({ type: 'click', button: 0, target: a, ...extra
     v.send('submit', { target: null });
   } catch { kastede = true; }
   ok('ingen undtagelse når tracker.track kaster eller målet mangler', !kastede);
+}
+
+// 12. Købslinks: kampagnen følger med til Stripe, og klikket har produkt og kilde.
+const CC = 'https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00';
+const stripe = (href = CC) => link(href, new URL(href).host);
+{
+  const lager = {};
+  verden({ host: 'cleancopy.tools', path: '/da/', search: '?utm_source=nyheds brev&utm_medium=email&x=1', lager });
+  ok('utm gemmes ved første sidevisning, renset', lager.mahope_utm === '{"utm_source":"nyheds-brev","utm_medium":"email"}', JSON.stringify(lager));
+  const v = verden({ host: 'cleancopy.tools', path: '/blog/copy-table.html', search: '?utm_source=senere', lager });
+  const a = stripe();
+  v.send('click', klik(a));
+  ok('købslinket får reference og den første kildes utm', a.href === CC + '?client_reference_id=cleancopy_blog-copy-table_nyheds-brev&utm_source=nyheds-brev&utm_medium=email', a.href);
+  ok('udgående klik har ren adresse, og checkout-klik har produkt og kilde',
+    JSON.stringify(v.kald) === JSON.stringify([['Outbound Link: Click', { url: CC }], ['checkout-klik', { product: 'clean-copy-pro', source: 'nyheds-brev' }]]), JSON.stringify(v.kald));
+  const foer = a.href;
+  v.send('click', klik(a));
+  ok('andet klik ændrer intet', a.href === foer && v.kald[2][1].url === CC, a.href);
+}
+{
+  const lager = {};
+  const v = verden({ host: 'mahope.tools', lager });
+  const a = stripe();
+  v.send('click', klik(a));
+  ok('uden kampagne: direct, og intet gemmes', a.href === CC + '?client_reference_id=mahope_home_direct' && Object.keys(lager).length === 0, a.href);
+}
+for (const nav of [{ doNotTrack: '1' }, { globalPrivacyControl: true }]) {
+  const lager = {};
+  const v = verden({ search: '?utm_source=x', lager, nav });
+  const a = stripe();
+  v.send('click', klik(a));
+  ok('DNT/GPC: linket er urørt, og intet gemmes ' + JSON.stringify(nav), a.href === CC && Object.keys(lager).length === 0 && v.kald[1][1].source === 'direct', a.href);
+}
+{
+  const v = verden({ lager: null, search: '?utm_source=x' });
+  const a = stripe();
+  v.send('click', klik(a));
+  ok('spærret sessionStorage: kampagnen på siden selv følger stadig med', a.href.includes('utm_source=x'), a.href);
+}
+{
+  const v = verden({ host: 'cleancopy.tools', path: '/' + 'a'.repeat(400), search: '?utm_source=' + 'b'.repeat(400) });
+  const a = stripe();
+  v.send('click', klik(a));
+  const q = new URL(a.href).searchParams;
+  ok('længderne holder sig inden for Stripes grænser', q.get('client_reference_id').length <= 200 && q.get('utm_source').length === 150);
+}
+{
+  const v = verden();
+  const katalog = JSON.parse(readFileSync(root + 'tools/stripe_catalog.json', 'utf8')).products;
+  const links = Object.entries(katalog).flatMap(([key, p]) => [[key, p.payment_link], [key + '-lifetime', p.lifetime?.payment_link]]).filter(([, l]) => l);
+  const forkerte = links.filter(([key, l]) => { v.kald.length = 0; v.send('click', klik(stripe(l))); return v.kald[1]?.[1].product !== key; });
+  ok('hvert betalingslink i kataloget har sit produktnavn', links.length >= 16 && forkerte.length === 0, JSON.stringify(forkerte));
 }
 
 console.log(`\nsite-events: ${pass} bestået, ${fail} fejlet`);

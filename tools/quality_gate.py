@@ -160,6 +160,7 @@ STEPS: tuple[Step, ...] = (
         inputs=(
             "tests/site-events.test.mjs",
             "site/site-events.js",
+            "tools/stripe_catalog.json",
         ),
     ),
     Step(

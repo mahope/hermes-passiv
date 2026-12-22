@@ -2591,5 +2591,25 @@ ok('locale da giver dansk mail i emne, tekst og html', daMail.subject === 'Dit k
 ok('den danske mail har ingen engelsk rest', !/\b(Your|Thanks|Works|renews|Keep|Sold by|refund within)\b/.test(daMail.text), daMail.text);
 ok('andre sprog og intet sprog giver engelsk', ['de@x.dk', 'auto@x.dk'].every((m) => til(m).length === 1 && til(m)[0].subject === 'Your Clean Copy Pro' && /<html lang="en"/.test(til(m)[0].html)),
   JSON.stringify(['de@x.dk', 'auto@x.dk'].map((m) => til(m).map((x) => x.subject))));
+// Kilden til et køb: client_reference_id fra sessionen, utm_* fra /thanks.
+const kilde = async (id, ref, query) => {
+  sessions[id] ||= { status: 'complete', payment_status: 'paid', client_reference_id: ref, customer_details: { email: `${id}@x.dk` }, line_items: { data: [{ quantity: 1, price: { lookup_key: 'transmute-desktop-v1' } }] } };
+  const res = await call(`/api/stripe/fulfillment?session_id=${id}${query}`, { headers: { 'cf-connecting-ip': '198.51.100.200' } });
+  return { svar: await res.json(), post: JSON.parse(kv.get('ful:' + id)) };
+};
+let k1 = await kilde('cs_live_kildeQQQQQQQQQQQQ', 'cleancopy_home_newsletter', '&utm_source=newsletter&utm_campaign=jul-26&utm_medium=%3Cscript%3E&email=a@b.dk');
+ok('ordren gemmer reference og gyldige utm, og intet andet', JSON.stringify(k1.post.source) === JSON.stringify({ client_reference_id: 'cleancopy_home_newsletter', utm_source: 'newsletter', utm_campaign: 'jul-26' }), JSON.stringify(k1.post.source));
+ok('køberens svar har ingen kilde', k1.svar.ok === true && k1.svar.source === undefined && /^[a-f0-9]{32}$/.test(k1.svar.license_key));
+const webhookFoerst = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_live_kildeRRRRRRRRRRRR' } } });
+sessions.cs_live_kildeRRRRRRRRRRRR = { ...sessions.cs_live_kildeQQQQQQQQQQQQ, client_reference_id: 'mahope_pricing_direct' };
+await call('/api/stripe-webhook', { method: 'POST', body: webhookFoerst, headers: { 'stripe-signature': sign(webhookFoerst) } });
+ok('webhooken gemmer referencen alene', JSON.stringify(JSON.parse(kv.get('ful:cs_live_kildeRRRRRRRRRRRR')).source) === '{"client_reference_id":"mahope_pricing_direct"}');
+const mailsFoerKilde = mails.length;
+k1 = await kilde('cs_live_kildeRRRRRRRRRRRR', '', '&utm_source=linkedin');
+ok('utm lægges til, når webhooken kom først, uden en ny mail', k1.post.source.utm_source === 'linkedin' && k1.post.source.client_reference_id === 'mahope_pricing_direct' && mails.length === mailsFoerKilde && k1.svar.source === undefined, JSON.stringify(k1.post.source));
+k1 = await kilde('cs_live_kildeRRRRRRRRRRRR', '', '&utm_source=andet');
+ok('den første kilde bliver stående', k1.post.source.utm_source === 'linkedin');
+k1 = await kilde('cs_live_kildeSSSSSSSSSSSS', 'mads@example.com', '');
+ok('en ugyldig reference gemmes ikke', k1.svar.ok === true && k1.post.source === undefined, JSON.stringify(k1.post.source));
 console.log(`${pass}/${pass + fail} ok`);
 process.exit(fail ? 1 : 0);

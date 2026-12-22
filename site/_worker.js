@@ -5229,7 +5229,32 @@ async function withPaidFiles(env, result, token) {
   return out;
 }
 
-async function fulfillStripeSession(env, sessionId) {
+const ORDER_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+/**
+ * Hvor købet kom fra: siden og kampagnen, aldrig hvem køberen er.
+ * `client_reference_id` følger Stripe-sessionen. utm_* gør ikke; dem sætter
+ * Stripe kun på /thanks-adressen, så de kommer med kaldet derfra. Samme tegn og
+ * længder som Stripe selv tillader; en værdi uden for dem kasseres.
+ */
+function orderSource(session, params) {
+  const out = {};
+  const ref = session && session.client_reference_id;
+  if (/^[A-Za-z0-9_-]{1,200}$/.test(ref || '')) out.client_reference_id = ref;
+  for (const name of ORDER_UTM) {
+    const value = (params && params.get(name)) || '';
+    if (/^[A-Za-z0-9_-]{1,150}$/.test(value)) out[name] = value;
+  }
+  return out;
+}
+
+/** Svaret til køberen: ordreposten uden `source`, som kun er til os. */
+function publicOrder(record) {
+  const { source, ...rest } = record;
+  return rest;
+}
+
+async function fulfillStripeSession(env, sessionId, params) {
   const ledgerKey = `ful:${sessionId}`;
   const pendingKey = `fulpending:${sessionId}`;
   const cachedRaw = await env.VISITS.get(ledgerKey);
@@ -5247,11 +5272,18 @@ async function fulfillStripeSession(env, sessionId) {
       } catch {}
     }
     if (cached.ok) {
+      // Webhooken kom først og kendte ikke utm_*: læg dem til én gang. Målingen
+      // må aldrig koste køberen sin levering.
+      const late = orderSource(null, params);
+      if (Object.keys(late).length && !ORDER_UTM.some(n => cached.source && cached.source[n])) {
+        cached.source = { ...cached.source, ...late };
+        try { await env.VISITS.put(ledgerKey, JSON.stringify(cached)); } catch {}
+      }
       await clearFulfillmentPending(env, pendingKey);
       // KV er den eneste sandhed om hvad der kan hentes, og ledgeren er
       // permanent. Uden genberegningen ville en kunde, der betalte mens
       // filerne manglede, se "ikke tilgængelig" selv efter at de er lagt ind.
-      return cached.kind === 'download' ? withPaidFiles(env, cached, await sessionDerivedId(env, 'dl', sessionId)) : cached;
+      return publicOrder(cached.kind === 'download' ? await withPaidFiles(env, cached, await sessionDerivedId(env, 'dl', sessionId)) : cached);
     }
   }
 
@@ -5339,7 +5371,8 @@ async function fulfillStripeSession(env, sessionId) {
     Object.assign(result, await withPaidFiles(env, result, token));
   }
   result.emailed = product.kind === 'donation' ? true : (email ? await sendSaleEmail(env, email, result, sessionId, s.locale) : false);
-  await env.VISITS.put(ledgerKey, JSON.stringify(result));
+  const source = orderSource(s, params);
+  await env.VISITS.put(ledgerKey, JSON.stringify(Object.keys(source).length ? { ...result, source } : result));
   await clearFulfillmentPending(env, pendingKey);
   return result;
 }
@@ -5576,7 +5609,7 @@ async function handleStripeFulfillment(request, url, env) {
     await env.VISITS.put(rlKey, String(hits + 1), { expirationTtl: 7200 });
   } catch {}
   try {
-    const r = await fulfillStripeSession(env, sid);
+    const r = await fulfillStripeSession(env, sid, url.searchParams);
     return privateJsonResp(r, r.ok ? 200 : (r.pending ? 202 : 404));
   } catch (e) {
     // Cloudflare erstatter 502-svar med sin egen fejlside, så brug 404/503.
