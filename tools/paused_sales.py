@@ -2,8 +2,9 @@
 """Ét flag for "produktet er aktivt, men kan ikke købes lige nu".
 
 `tools/stripe_catalog.json` har `"buyable": false` på et produkt, hvis salget er
-sat på pause, fx fordi en udgivet klient ikke kan bruge en ny nøgle. Kildesiderne i `site/` beholder deres købsknap og pris, så
-portene over dem dømmer det samme som før. `build_sites.py` bytter knappen ud
+sat på pause, fx fordi en udgivet klient ikke kan bruge en ny nøgle.
+Kildesiderne i `site/` beholder deres købsknap og pris, så portene over dem
+dømmer det samme som før. `build_sites.py` bytter knappen ud
 med `paused_notice` i `dist/`, og workerens `PAUSED_SALES` fyldes fra samme
 flag, så `/api/checkout` ikke udleverer et link.
 
