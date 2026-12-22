@@ -5254,6 +5254,19 @@ function publicOrder(record) {
   return rest;
 }
 
+/**
+ * Et køb fra andre produkter på samme Stripe-konto. Webhooken får events for
+ * hele kontoen, men vores egne produkter sælges kun via Payment Links. En
+ * session uden Payment Link, der sender køberen til et andet domæne, leveres
+ * derfor af det andet produkt. Er noget uklart, er svaret nej, så der alarmeres.
+ */
+function isForeignSession(session) {
+  if (session.payment_link) return false;
+  let host;
+  try { host = new URL(session.success_url).hostname; } catch { return false; }
+  return !!host && host !== 'mahope.tools' && !host.endsWith('.mahope.tools');
+}
+
 async function fulfillStripeSession(env, sessionId, params) {
   const ledgerKey = `ful:${sessionId}`;
   const pendingKey = `fulpending:${sessionId}`;
@@ -5303,6 +5316,10 @@ async function fulfillStripeSession(env, sessionId, params) {
   const product = (!lifetime || (STRIPE_PRODUCTS[productKey] && STRIPE_PRODUCTS[productKey].lifetime === true && !s.subscription))
     ? STRIPE_PRODUCTS[productKey] : undefined;
   if (!product) {
+    if (isForeignSession(s)) {
+      await clearFulfillmentPending(env, pendingKey);
+      return { ok: false, foreign: true, error: 'Order not found.' };
+    }
     // Betalt, men vi ved ikke hvad der skal leveres — må aldrig ske i stilhed.
     await alertMads(env, 'Betaling uden kendt produkt',
       `Checkout-session ${sessionId} er betalt, men prisen har lookup_key "${(item.price && item.price.lookup_key) || '(ingen)'}", som workeren ikke kender. Køberen har IKKE fået noget leveret.`);
@@ -5665,6 +5682,7 @@ async function handleStripeWebhook(request, env) {
       const r = await fulfillStripeSession(env, obj.id);
       // Mail fejlede: 500 får Stripe til at prøve igen senere (leveringen er idempotent).
       if (r.ok && r.emailed === false) return jsonResp({ ok: false, error: 'Email not sent yet.' }, 500);
+      if (r.foreign) return jsonResp({ ok: true, ignored: 'foreign_session' });
       return jsonResp({ ok: true, fulfilled: !!r.ok });
     }
     if (evt.type === 'invoice.paid') {
