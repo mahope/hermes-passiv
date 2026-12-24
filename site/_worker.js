@@ -138,7 +138,8 @@ const STATS_AUTH_CONTEXT = 'stats-auth-v1:';
 //   - kun i produktion (localhost/127.0.0.1 sender ikke),
 //   - ingen persondata: ingen headers, ingen cookies, ingen krop, ingen
 //     query-streng. `/api/license/lookup` tager `{ order_id, email }` i
-//     kroppen, så en rapport med kroppen ville være et datalæk,
+//     kroppen, så en rapport med kroppen ville være et datalæk. Mails,
+//     IP-adresser og koder i fejltekst og stier skjules af `scrubEvent`,
 //   - ingen traces, ingen Session Replay (det kræver samtykke),
 //   - ingen auth-token og ingen source maps: begge kræver en hemmelighed,
 //   - højst 5 rapporter pr. minut pr. fejl, så en fejl i en løkke ikke kan
@@ -146,7 +147,7 @@ const STATS_AUTH_CONTEXT = 'stats-auth-v1:';
 //     bruger til `/api/license/validate`,
 //   - rapporteringen må aldrig kaste: den er pakket i sin egen try/catch,
 //     så en fejl i overvågningen aldrig kan tage ruten ned med.
-const SENTRY_DSN_FALLBACK = 'https://14c098aa6fcbb129d9fa4467f7e2dad6@o1087332.ingest.us.sentry.io/4512180032045056';
+const SENTRY_DSN_FALLBACK = 'https://0867344cfabd4045b042facd2324b9ca@fejlspor.mahoje.dk/66';
 const SENTRY_CLIENT = 'mahope-worker/1.0';
 const SENTRY_MAX_PER_MINUTE = 5;
 // === Sentry: uventede fejl fra en *besøgendes browser* ===
@@ -222,16 +223,81 @@ function sentryFrames(error) {
   return frames.length ? { frames } : undefined;
 }
 
+// Rensning af alt der sendes. En fejltekst eller en sti kan bære en mail, en
+// licensnøgle eller et download-token, selv om ingen har lagt dem i et felt.
+const SCRUB_HIDDEN = '[skjult]';
+const SCRUB_KEPT_PARAMS = new Set(['page', 'sort', 'status', 'id']);
+
+// Klipper uden at efterlade en stump: et halvt token er for kort til at blive
+// genkendt som en kode, så det sidste, overskårne ord ryger med.
+function cutText(value, max) {
+  const text = String(value);
+  if (text.length < max) return text;
+  const cut = text.slice(0, max);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 0)) || SCRUB_HIDDEN;
+}
+
+// Et ord på 16 tegn eller mere er en kode, medmindre det kan læses: en slug
+// (`saadan-goer-du-2026`), et funktionsnavn eller en KONSTANT_MED_STREGER.
+function looksLikeCode(word) {
+  if (/^[A-Z]{2,}(?:_[A-Z]{2,})+$/.test(word)) return false;
+  const parts = word.split(/[-_]/);
+  if (parts.filter((part) => /\d/.test(part)).length > 1) return true;
+  return !parts.every((part) =>
+    /^(?:[a-z]{0,24}|[A-Za-z][a-z]+(?:[A-Z][a-z]+)*|\d{1,4}|[a-z]{1,4}\d{1,2})$/.test(part));
+}
+
+function scrubText(value) {
+  return cutText(value, 4000)
+    .replace(/"[^]*"(?:\.\.\.)? is not valid JSON/g, `${SCRUB_HIDDEN} is not valid JSON`)
+    .replace(/(JSON Parse error:[^"]*)"[^]*"/g, `$1${SCRUB_HIDDEN}`)
+    .replace(/("[^"]{1,60}"\s*:\s*)(?:"(?:[^"\\]|\\.)*"?|[^\s,"{}[\]]+)/g, `$1${SCRUB_HIDDEN}`)
+    .replace(/\/\/[^/\s@]+@/g, `//${SCRUB_HIDDEN}@`)
+    .replace(/[\p{L}\p{M}\p{N}_.+%-]+(?:@|%40)[\p{L}\p{M}\p{N}_.-]+/giu, SCRUB_HIDDEN)
+    .replace(/\b(bearer|basic)\s+[^\s"']+/gi, `$1 ${SCRUB_HIDDEN}`)
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, SCRUB_HIDDEN)
+    .replace(/(?<![\w:])(?:[a-f0-9]{0,4}:){3,7}[a-f0-9]{0,4}(?![\w:])/gi, SCRUB_HIDDEN)
+    .replace(/(?<![\w:])(?=[a-f0-9]{0,4}::)[a-f0-9:]{3,9}(?![\w:])/gi, SCRUB_HIDDEN)
+    .replace(/([\w.[\]-]+)(=|%3D)([^\s&"'<>]+)|[\w~%-]{16,}/gi, (word, name, sign, content) => {
+      if (name === undefined) return looksLikeCode(word) ? SCRUB_HIDDEN : word;
+      return SCRUB_KEPT_PARAMS.has(name) && /^[\w.~-]+$/.test(content) ? word : `${name}${sign}${SCRUB_HIDDEN}`;
+    });
+}
+
+function scrubValue(value) {
+  if (typeof value === 'string') return scrubText(value);
+  if (Array.isArray(value)) return value.map(scrubValue);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, scrubValue(inner)]));
+  }
+  return value;
+}
+
+// Kaster aldrig. Fejler rensningen, er fejltypen det eneste der sendes.
+function scrubEvent(event) {
+  const { event_id, timestamp, platform, level, logger, ...rest } = event;
+  const fixed = { event_id, timestamp, platform, level, logger };
+  try {
+    return { ...fixed, ...scrubValue(rest) };
+  } catch {
+    const type = event.exception.values[0].type;
+    return { ...fixed, exception: { values: [{ type: /^[A-Za-z]{1,40}$/.test(type) ? type : 'Error' }] } };
+  }
+}
+
 // Den faktiske afsendelse. Uddelt af workerens egne fejl og af
 // `/api/client-error`, så der kun er én sted der taler envelope-protokollen —
 // og så en ændring i formatet ikke kan ramme den ene og ikke den anden.
 // `sdk_name` er en hjælpeparameter for denne funktion, ikke en del af
 // begivenheden, så den pakkes ud i stedet for at blive sendt som felt.
+// Hændelsen har ingen `length`: modtageren læser den bogstaveligt, og med
+// `length: 0` blev hver rapport læst som tom og gik tabt.
 async function sendSentryEnvelope(target, event, ctx) {
-  const { sdk_name: sdkName, ...payload } = event;
+  const { sdk_name: sdkName, ...unscrubbed } = event;
+  const payload = scrubEvent(unscrubbed);
   const envelope =
     `${JSON.stringify({ event_id: payload.event_id, sent_at: payload.timestamp, dsn: target.dsn })}\n` +
-    `${JSON.stringify({ type: 'event', length: 0 })}\n` +
+    `${JSON.stringify({ type: 'event' })}\n` +
     `${JSON.stringify({ ...payload, sdk: { name: sdkName, version: '1.0.0' } })}\n`;
   const post = fetch(target.endpoint, {
     method: 'POST',
@@ -250,8 +316,8 @@ async function reportWorkerError(request, url, error, env, ctx, route) {
     if (!url || SENTRY_LOCAL_HOSTS.has(url.hostname)) return;
     const target = sentryTarget(env);
     if (!target) return;
-    const name = String((error && error.name) || 'Error').slice(0, 200);
-    const message = String((error && error.message) || error || 'ukendt fejl').slice(0, 1000);
+    const name = cutText((error && error.name) || 'Error', 200);
+    const message = cutText((error && error.message) || error || 'ukendt fejl', 1000);
     if (sentryRateLimited(`${name}:${message}`)) return;
 
     const eventId = Array.from(crypto.getRandomValues(new Uint8Array(16)))
@@ -271,7 +337,7 @@ async function reportWorkerError(request, url, error, env, ctx, route) {
         value: message,
         ...(sentryFrames(error) ? { stacktrace: sentryFrames(error) } : {}),
       }] },
-      tags: { route: String(route || 'ukendt').slice(0, 60) },
+      tags: { route: String(route || 'ukendt') },
       sdk_name: 'sentry.javascript.worker',
     };
     await sendSentryEnvelope(target, event, ctx);
@@ -349,13 +415,18 @@ async function handleClientError(request, url, env, ctx) {
     // brugerens egen tekst kan ende her, så den klemmes og ryddes for
     // linjeskift — det er den eneste vej ind i rapporten hvor noget
     // brugeren har skrevet *kan* komme, og den er derfor kortest mulig.
-    const name = String(body.name || 'Error').replace(/[^\w .()<>[\]]/g, '').slice(0, 80) || 'Error';
-    const message = String(body.message || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    const name = cutText(String(body.name || 'Error').replace(/[^\w .()<>[\]]/g, ''), 80) || 'Error';
+    const message = cutText(String(body.message || '').replace(/\s+/g, ' ').trim(), 300);
     if (!message) return privateJsonResp({ ok: false, error: 'No message.' }, 400);
-    const file = String(body.file || '').split('?')[0].split('#')[0].split('/').pop().slice(0, 120);
+    const file = cutText(String(body.file || '').split('?')[0].split('#')[0].split('/').pop(), 120);
     const line = Number.isInteger(body.line) && body.line >= 0 && body.line < 1e7 ? body.line : null;
     const col = Number.isInteger(body.col) && body.col >= 0 && body.col < 1e7 ? body.col : null;
 
+    // `normalizeTrackedPath` klipper ved 100 bytes. Klip ved en skråstreg først,
+    // så en kode i stien ikke bliver til en stump rensningen ikke genkender.
+    if (refererUrl.pathname.length > 96) {
+      refererUrl.pathname = refererUrl.pathname.slice(0, refererUrl.pathname.lastIndexOf('/', 96) + 1);
+    }
     const route = normalizeTrackedPath(refererUrl.pathname);
     if (browserSentryRateLimited(`${name}:${message}`)) {
       return privateJsonResp({ ok: false, error: 'Too many reports.' }, 429);

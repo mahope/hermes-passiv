@@ -1831,7 +1831,9 @@ ok('/api/download/ sætter stadig attachment', (dl.headers.get('content-disposit
 //
 // En del af hver test her er beviset på at den kan fejle: mutationen til sidst
 // lægger den gamle kode ind (rapporten fjernet) og forventer nul rapporter.
-const SENTRY_HOST = 'o1087332.ingest.us.sentry.io';
+// Adressen læses af workeren selv, så den kun står ét sted i repoet.
+const [, DSN_KEY, SENTRY_HOST, DSN_PROJECT] = readFileSync(join(root, 'site/_worker.js'), 'utf8')
+  .match(/const SENTRY_DSN_FALLBACK = 'https:\/\/([a-f0-9]{32})@([a-z0-9.-]+)\/(\d+)';/);
 let sentryEnvelopes = [];
 const outerFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
@@ -1864,8 +1866,8 @@ const deadEnv0 = lastEnvelope();
 ok('uventet fejl giver en ren 500 i stedet for Cloudflares 1101', deadRes.status === 500, deadRes.status);
 ok('uventet fejl meldes til Sentry', sentryEnvelopes.length === 1, 'enveloper=' + sentryEnvelopes.length);
 ok('rapporten går til det rigtige projekt med den offentlige nøgle',
-  deadEnv0.url === 'https://o1087332.ingest.us.sentry.io/api/4512180032045056/envelope/' &&
-  /sentry_key=14c098aa6fcbb129d9fa4467f7e2dad6/.test(String(deadEnv0.headers['x-sentry-auth'] || '')),
+  deadEnv0.url === `https://${SENTRY_HOST}/api/${DSN_PROJECT}/envelope/` &&
+  String(deadEnv0.headers['x-sentry-auth'] || '').includes(`sentry_key=${DSN_KEY}`),
   deadEnv0.url + ' | ' + String(deadEnv0.headers['x-sentry-auth'] || ''));
 ok('rapporten er en envelope med en fejl, ikke en tekststreng',
   deadEnv0.body.startsWith('{') && /"exception"/.test(deadEnv0.body) &&
@@ -2085,6 +2087,114 @@ ok('en beskyldt krop giver 400, ikke en fejl',
   ceJunk.status === 400 && ceArr.status === 400 && ceEmpty.status === 400,
   [ceJunk.status, ceArr.status, ceEmpty.status].join('/'));
 ok('og ingen af dem skriver til Sentry', sentryEnvelopes.length === 0, 'enveloper=' + sentryEnvelopes.length);
+
+// 10. Rensningen. En fejltekst og en sti kan bære en andens mail, licensnøgle
+//    eller download-token, uden at nogen har lagt dem i et felt med vilje.
+//    Værdierne er opdigtede, og hele den sendte envelope bliver dømt.
+const HEX = '0123456789abcdef0123456789abcdef';
+const UUID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+const LEAK = `kald til https://bruger:kodeord@api.example/v1/${UUID}/x?token=hemmelig1&page=2&sort=asc&status=open&id=77`
+  + ` fra 203.0.113.9 og 2001:db8::7 for fiktiv.person@example.dk med Bearer kortkode9`
+  + ` og license_key=kort7 og kodet%2Email%40example.dk ${HEX}`;
+const LEAKED = [HEX, UUID, 'kodeord', 'hemmelig1', 'fiktiv.person', 'example.dk', '203.0.113.9', '2001:db8', 'kortkode9', 'kort7'];
+const leaksIn = (text) => LEAKED.filter((m) => text.includes(m));
+// Kun hændelsen, så en rød test ikke skriver envelopens adresse i loggen.
+const eventText = () => lastEnvelope().body.split('\n')[2] || '';
+
+sentryEnvelopes = [];
+deadTag = LEAK;
+await deadCall(`/en/lang/sti/foran/koden/som/fylder/godt/${HEX}/fiktiv.person@example.dk?token=hemmelig1`);
+ok('workerens rapport sendes, men uden koder og persondata',
+  sentryEnvelopes.length === 1 && leaksIn(lastEnvelope().body).length === 0, leaksIn(lastEnvelope().body).join(','));
+ok('en afkortet kode slipper heller ikke igennem i ruten',
+  sentryEnvelopes.length === 1 && !lastEnvelope().body.includes('0123456789'), eventText());
+ok('page, sort, status og id beholder deres værdi',
+  /page=2&sort=asc&status=open&id=77/.test(lastEnvelope().body), eventText());
+// Modtageren læser `length` bogstaveligt: med 0 er hændelsen tom og går tabt.
+const itemHeader = JSON.parse(lastEnvelope().body.split('\n')[1]);
+ok('envelopens længde passer til hændelsen', itemHeader.type === 'event' && (itemHeader.length === undefined
+  || itemHeader.length === Buffer.byteLength(lastEnvelope().body.split('\n')[2])), JSON.stringify(itemHeader));
+
+sentryEnvelopes = [];
+await ceCall(ceBody({ message: LEAK, file: `https://mahope.tools/${HEX}.js` }), {
+  headers: { ...ceHeaders(), referer: `https://mahope.tools/${'langt-ord/'.repeat(9)}${HEX}?token=hemmelig1` } });
+ok('browserens rapport sendes, men uden koder og persondata',
+  sentryEnvelopes.length === 1 && leaksIn(lastEnvelope().body).length === 0
+  && !lastEnvelope().body.includes('01234'), eventText());
+
+// Beskeden klippes ved 300 tegn. En kode hen over klippet må ikke efterlade
+// en stump, som er for kort til at ligne en kode.
+sentryEnvelopes = [];
+await ceCall(ceBody({ message: 'fejl '.repeat(58) + HEX }), { headers: ceHeaders() });
+ok('en kode hen over klippet efterlader ingen stump',
+  sentryEnvelopes.length === 1 && !lastEnvelope().body.includes('01234567'), eventText());
+
+// Almindelige fejl og ruter skal stadig kunne læses.
+sentryEnvelopes = [];
+deadTag = 'document.getElementsByClassName is not a function, OPENROUTER_API_KEY mangler';
+await deadCall('/da/blog/saadan-goer-du-siden-tilgaengelig-2026');
+ok('almindelig fejltekst og en almindelig rute er urørt',
+  lastEnvelope().body.includes(deadTag) && lastEnvelope().body.includes('"/da/blog/saadan-goer-du-siden-tilgaengelig-2026"'),
+  lastEnvelope().body);
+
+// JSON.parse citerer inputtet i sin fejltekst, og det kan være en ordre.
+sentryEnvelopes = [];
+try { JSON.parse('x{"navn":"Fiktiv Person","nummer":"1234-5678-9012-3456"}'); } catch (e) { deadTag = e.message; }
+deadTag += ' og 1234-5678-9012-3456';
+await deadCall('/json-fejl');
+ok('citeret input og talkoder i fejlteksten skjules',
+  sentryEnvelopes.length === 1 && !/Fiktiv|navn|1234|3456/.test(eventText()), eventText());
+
+// Én form ad gangen, så hver regel bliver dømt for sig: teksten, det der ikke
+// må sendes, og det der skal stå tilbage.
+for (const [what, text, hidden, kept] of [
+  ['mail med æøå', 'Ugyldig mail: søren.østergård@firma.dk', /søren|østerg|firma/, 'Ugyldig mail: [skjult]'],
+  ['mail på et domæne med æøå', 'Ugyldig mail: jens@blåbær.dk', /jens|blåb|bær/, 'Ugyldig mail: [skjult]'],
+  ['mail med sammensat å', 'Ugyldig mail: pa\u030al@firma.dk', /pa|firma/, 'Ugyldig mail: [skjult]'],
+  ['kort IPv6', 'Ingen rute til fe80::1 eller 2a02::1 kl. 12:30:45', /fe80|2a02/, 'kl. 12:30:45'],
+  ['brugernavn og kode i en adresse', 'Kan ikke hente https://fiktivbruger:kode!ord@api.example/sti',
+    /fiktivbruger|kode!/, 'https://[skjult]@api.example/sti'],
+  ['JSON-felter', 'Afvist: {"password":"hunter2 med mere","nr":12345678,"inde":{"token":"kort7"}}',
+    /hunter2|med mere|12345678|kort7/, '"password":[skjult]'],
+  ['Safaris JSON-fejl', 'JSON Parse error: Unexpected identifier "Fiktiv"', /Fiktiv/, 'Unexpected identifier [skjult]'],
+]) {
+  sentryEnvelopes = [];
+  deadTag = text;
+  await deadCall('/former');
+  const sent = sentryEnvelopes.length ? JSON.parse(eventText()).exception.values[0].value : '';
+  ok(`skjules i fejlteksten: ${what}`, !hidden.test(sent) && sent.includes(kept), sent);
+}
+
+// Filnavnet klippes ved 120 tegn. Heller ikke dér må der blive en stump.
+sentryEnvelopes = [];
+await ceCall(ceBody({ message: 'langt filnavn', file: `https://mahope.tools/${'ord.'.repeat(28)}${HEX}.js` }), { headers: ceHeaders() });
+ok('en kode hen over klippet i filnavnet efterlader ingen stump',
+  sentryEnvelopes.length === 1 && !eventText().includes('01234567'), eventText());
+
+// Fejler rensningen, sendes kun fejltypen.
+sentryEnvelopes = [];
+deadTag = 'rensning-fejler ' + HEX;
+const realReplace = String.prototype.replace;
+String.prototype.replace = function () { throw new Error('rensning nede'); };
+let brokenRes;
+try { brokenRes = await deadCall('/rensning-fejler'); } finally { String.prototype.replace = realReplace; }
+const brokenEvent = sentryEnvelopes.length ? JSON.parse(eventText()) : {};
+ok('fejler rensningen, sendes kun fejltypen',
+  brokenRes.status === 500 && sentryEnvelopes.length === 1
+  && JSON.stringify(brokenEvent.exception) === '{"values":[{"type":"Error"}]}'
+  && !brokenEvent.request && !brokenEvent.tags && leaksIn(lastEnvelope().body).length === 0, eventText());
+
+// Adressen til vores egen server bygges af DSN'en. Nøgle og id er opdigtede.
+sentryEnvelopes = [];
+deadTag = 'egen-server';
+const ownUrls = [];
+const beforeOwn = globalThis.fetch;
+globalThis.fetch = async (input) => { ownUrls.push(String(input)); return new Response(''); };
+await worker.fetch(new Request('https://mahope.tools/egen-server'),
+  { ...deadEnv, SENTRY_DSN: `https://${HEX}@fejlspor.mahoje.dk/42` }, {});
+globalThis.fetch = beforeOwn;
+ok('en DSN på fejlspor.mahoje.dk giver den rigtige envelope-adresse',
+  ownUrls.length === 1 && ownUrls[0] === 'https://fejlspor.mahoje.dk/api/42/envelope/', ownUrls.join(','));
 
 // 6b. Overvågningen må aldrig tage ruten ned, selv når Sentry er nede.
 
