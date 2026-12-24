@@ -2145,6 +2145,32 @@ await deadCall('/json-fejl');
 ok('citeret input og talkoder i fejlteksten skjules',
   sentryEnvelopes.length === 1 && !/Fiktiv|navn|1234|3456/.test(eventText()), eventText());
 
+// Én form ad gangen, så hver regel bliver dømt for sig: teksten, det der ikke
+// må sendes, og det der skal stå tilbage.
+for (const [what, text, hidden, kept] of [
+  ['mail med æøå', 'Ugyldig mail: søren.østergård@firma.dk', /søren|østerg|firma/, 'Ugyldig mail: [skjult]'],
+  ['mail på et domæne med æøå', 'Ugyldig mail: jens@blåbær.dk', /jens|blåb|bær/, 'Ugyldig mail: [skjult]'],
+  ['mail med sammensat å', 'Ugyldig mail: pa\u030al@firma.dk', /pa|firma/, 'Ugyldig mail: [skjult]'],
+  ['kort IPv6', 'Ingen rute til fe80::1 eller 2a02::1 kl. 12:30:45', /fe80|2a02/, 'kl. 12:30:45'],
+  ['brugernavn og kode i en adresse', 'Kan ikke hente https://fiktivbruger:kode!ord@api.example/sti',
+    /fiktivbruger|kode!/, 'https://[skjult]@api.example/sti'],
+  ['JSON-felter', 'Afvist: {"password":"hunter2 med mere","nr":12345678,"inde":{"token":"kort7"}}',
+    /hunter2|med mere|12345678|kort7/, '"password":[skjult]'],
+  ['Safaris JSON-fejl', 'JSON Parse error: Unexpected identifier "Fiktiv"', /Fiktiv/, 'Unexpected identifier [skjult]'],
+]) {
+  sentryEnvelopes = [];
+  deadTag = text;
+  await deadCall('/former');
+  const sent = sentryEnvelopes.length ? JSON.parse(eventText()).exception.values[0].value : '';
+  ok(`skjules i fejlteksten: ${what}`, !hidden.test(sent) && sent.includes(kept), sent);
+}
+
+// Filnavnet klippes ved 120 tegn. Heller ikke dér må der blive en stump.
+sentryEnvelopes = [];
+await ceCall(ceBody({ message: 'langt filnavn', file: `https://mahope.tools/${'ord.'.repeat(28)}${HEX}.js` }), { headers: ceHeaders() });
+ok('en kode hen over klippet i filnavnet efterlader ingen stump',
+  sentryEnvelopes.length === 1 && !eventText().includes('01234567'), eventText());
+
 // Fejler rensningen, sendes kun fejltypen.
 sentryEnvelopes = [];
 deadTag = 'rensning-fejler ' + HEX;

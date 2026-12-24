@@ -250,11 +250,14 @@ function looksLikeCode(word) {
 function scrubText(value) {
   return cutText(value, 4000)
     .replace(/"[^]*"(?:\.\.\.)? is not valid JSON/g, `${SCRUB_HIDDEN} is not valid JSON`)
+    .replace(/(JSON Parse error:[^"]*)"[^]*"/g, `$1${SCRUB_HIDDEN}`)
+    .replace(/("[^"]{1,60}"\s*:\s*)(?:"(?:[^"\\]|\\.)*"?|[^\s,"{}[\]]+)/g, `$1${SCRUB_HIDDEN}`)
     .replace(/\/\/[^/\s@]+@/g, `//${SCRUB_HIDDEN}@`)
-    .replace(/[\w.+%-]+(?:@|%40)[\w.-]+/gi, SCRUB_HIDDEN)
+    .replace(/[\p{L}\p{M}\p{N}_.+%-]+(?:@|%40)[\p{L}\p{M}\p{N}_.-]+/giu, SCRUB_HIDDEN)
     .replace(/\b(bearer|basic)\s+[^\s"']+/gi, `$1 ${SCRUB_HIDDEN}`)
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, SCRUB_HIDDEN)
     .replace(/(?<![\w:])(?:[a-f0-9]{0,4}:){3,7}[a-f0-9]{0,4}(?![\w:])/gi, SCRUB_HIDDEN)
+    .replace(/(?<![\w:])(?=[a-f0-9]{0,4}::)[a-f0-9:]{3,9}(?![\w:])/gi, SCRUB_HIDDEN)
     .replace(/([\w.[\]-]+)(=|%3D)([^\s&"'<>]+)|[\w~%-]{16,}/gi, (word, name, sign, content) => {
       if (name === undefined) return looksLikeCode(word) ? SCRUB_HIDDEN : word;
       return SCRUB_KEPT_PARAMS.has(name) && /^[\w.~-]+$/.test(content) ? word : `${name}${sign}${SCRUB_HIDDEN}`;
@@ -415,7 +418,7 @@ async function handleClientError(request, url, env, ctx) {
     const name = cutText(String(body.name || 'Error').replace(/[^\w .()<>[\]]/g, ''), 80) || 'Error';
     const message = cutText(String(body.message || '').replace(/\s+/g, ' ').trim(), 300);
     if (!message) return privateJsonResp({ ok: false, error: 'No message.' }, 400);
-    const file = String(body.file || '').split('?')[0].split('#')[0].split('/').pop().slice(0, 120);
+    const file = cutText(String(body.file || '').split('?')[0].split('#')[0].split('/').pop(), 120);
     const line = Number.isInteger(body.line) && body.line >= 0 && body.line < 1e7 ? body.line : null;
     const col = Number.isInteger(body.col) && body.col >= 0 && body.col < 1e7 ? body.col : null;
 
