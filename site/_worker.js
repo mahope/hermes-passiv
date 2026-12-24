@@ -147,7 +147,7 @@ const STATS_AUTH_CONTEXT = 'stats-auth-v1:';
 //     bruger til `/api/license/validate`,
 //   - rapporteringen må aldrig kaste: den er pakket i sin egen try/catch,
 //     så en fejl i overvågningen aldrig kan tage ruten ned med.
-const SENTRY_DSN_FALLBACK = 'https://14c098aa6fcbb129d9fa4467f7e2dad6@o1087332.ingest.us.sentry.io/4512180032045056';
+const SENTRY_DSN_FALLBACK = 'https://0867344cfabd4045b042facd2324b9ca@fejlspor.mahoje.dk/66';
 const SENTRY_CLIENT = 'mahope-worker/1.0';
 const SENTRY_MAX_PER_MINUTE = 5;
 // === Sentry: uventede fejl fra en *besøgendes browser* ===
