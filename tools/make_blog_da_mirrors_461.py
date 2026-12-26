@@ -157,8 +157,8 @@ PAGES = [
                 'en rigtig besøgende ville. WordPress, Shopify, Netlify, '
                 'håndskrevet HTML: det er ligegyldigt, fordi værktøjet ikke '
                 'installeres på serveren, men kører på din egen maskine.</p>',
-                '<p>Pro-licensen tjekkes online. I version 0.2.7 tjekker appen '
-                'stadig nøglen hos appens tidligere licensudbyder. '
+                '<p>Pro-licensen tjekkes online. '
+                'Desktop-appen fra version 0.2.8 og CLI\'en fra version 0.2.9 aktiverer nøglen hos mahope.tools. '
                 'URL-liste og tjekresultater bliver på din maskine og uploades '
                 'ikke til en central monitoreringstjeneste.</p>',
             ]),
@@ -184,8 +184,9 @@ PAGES = [
              'løbende abonnement.'),
             ('Hvordan virker licensnøglen?',
              'Pro-nøglen aktiverer du med '
-             '<code>deskuptime activate NØGLE</code>. I version 0.2.7 tjekker '
-             'appen stadig nøglen hos appens tidligere licensudbyder.'),
+             '<code>deskuptime activate NØGLE</code>. '
+             'Desktop-appen fra version 0.2.8 og CLI\'en fra version 0.2.9 aktiverer nøglen hos mahope.tools.'
+             ' Hent CLI\'en med curl eller Homebrew, indtil npm har 0.2.9.'),
         ],
     ),
     # ------------------------------------------- Drupal vs TYPO3 ---

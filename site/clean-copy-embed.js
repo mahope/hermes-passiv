@@ -159,6 +159,9 @@
     nudgeRules: 'Egne rengøringsregler. I browserudvidelsen: skriv dine egne regler én gang og genbrug dem på alle sider.',
     nudgeKeep: 'Intet bliver taget fra dig. Alle fire tilstande på denne side, og ingen grænse for hvor meget tekst du sætter ind, forbliver gratis.',
     nudgeBuy: 'Køb Clean Copy Pro — 19 $/år',
+    termsLead: 'Sikker betaling via Stripe.',
+    terms: 'Vilkår',
+    refunds: '14 dages fuld refundering',
     nudgeNote: 'Én licens dækker 5 enheder. Aktivér den på webværktøjet, så åbnes batch-konverteringen også her.',
     toolLink: 'Åbn webværktøjet',
     batchTitle: 'Batch-konvertering (Pro) — mange stykker på én gang',
@@ -192,6 +195,9 @@
     nudgeRules: 'Custom cleanup rules. In the browser extension: write your own rules once and reuse them on every site.',
     nudgeKeep: 'Nothing here is taken away. All four modes on this page, and no limit on how much text you paste, stay free.',
     nudgeBuy: 'Buy Clean Copy Pro — $19/year',
+    termsLead: 'Paid securely through Stripe.',
+    terms: 'Terms',
+    refunds: '14-day refund policy',
     nudgeNote: 'One licence covers 5 devices. Activate it on the web tool and batch conversion unlocks here too.',
     toolLink: 'Open the web tool',
     batchTitle: 'Batch conversion (Pro) — many snippets at once',
@@ -305,6 +311,12 @@
     var buy = anchor('https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00', 'btn-primary', T.nudgeBuy);
     buy.rel = 'nofollow noopener';
     var p = el('p'); p.appendChild(buy);
+    // Samme linje som `tools/buy_terms.py` lægger ved de statiske købsknapper.
+    var terms = el('span', 'buy-terms', T.termsLead + ' ');
+    terms.appendChild(anchor(da ? 'https://mahope.tools/da/terms/' : 'https://mahope.tools/terms/', null, T.terms));
+    terms.appendChild(document.createTextNode(' '));
+    terms.appendChild(anchor(da ? 'https://mahope.tools/da/terms/#refunds' : 'https://mahope.tools/terms/#refunds', null, T.refunds));
+    p.appendChild(terms);
     nudge.appendChild(p);
     var note = el('p', 'pro-card-note');
     note.appendChild(document.createTextNode(T.nudgeNote + ' '));

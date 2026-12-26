@@ -158,6 +158,7 @@ async function render(payload, steps, lang = 'en-US', hængt = '') {
       if (fetches === 0) første = { docTitle: sandbox.document.title, h1: els.title.textContent,
         lang: sandbox.document.documentElement.lang, status: els.status._v };
       const i = fetches++;
+      els.adresse = String(url);
       const step = steps ? steps[Math.min(i, steps.length - 1)] : { status: 200, body: payload };
       if (step.throw) throw new Error('netværksfejl');
       return { status: step.status, json: async () => step.body };
@@ -696,6 +697,10 @@ ok('hvert serverfelt der sættes i markupket går gennem esc()',
   JSON.stringify(escKontekster.filter((k) => /license_key|max_devices|f\.|missing|billing_portal|activate/.test(k))));
 ok('ingen rå serverstreng i en dansk tekstblok',
   !/[^.]esc\(d\.(license_key|max_devices|activate_hint)\)/.test(daBlok ? daBlok[1] : ''));
+
+// Købslinkets utm_* står kun på denne adresse; siden skal sende dem videre og intet andet.
+const medUtm = await render(null, [{ status: 404, body: { error: 'x' } }], 'en-US', '&utm_source=nyhedsbrev&email=a@b.dk&utm_id=7');
+ok('tak-siden sender utm_* videre, og kun de fem felter', medUtm.adresse.endsWith('session_id=cs_live_abcdefghij1234567890&utm_source=nyhedsbrev'), medUtm.adresse);
 
 console.log(`${pass}/${pass + fail} ok`);
 process.exit(fail ? 1 : 0);

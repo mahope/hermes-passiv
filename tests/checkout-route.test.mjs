@@ -8,7 +8,7 @@
 // link og pris, at uvedkommende produkter får et 400 med listen (aldrig et
 // andet produkt), og at link og pris er de samme som i
 // `tools/stripe_catalog.json` — den maskinlæsbare kontrakt.
-import { copyFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -131,6 +131,31 @@ ok('et preflight får 204 og ingen krop',
 // Fejlsvaret må ikke gengive kalderens egen tekst — ruten er åben med CORS `*`.
 const noisy = await call(`?product=${encodeURIComponent('<img src=x onerror=alert(1)>')}`);
 ok('et 400 gentager ikke kalderens egen tekst', !/onerror|<img/.test(noisy.data.error || ''), noisy.data.error);
+
+// ── 6. Et produkt på pause: 200, men intet link ──
+// `build_sites.py` fylder `PAUSED_SALES` ud fra `buyable: false` i katalogen.
+// Kilden er tom, så her prøves begge tilstande uanset hvad katalogen siger i dag.
+const src = readFileSync(workerSrc, 'utf8');
+const LINE = /^const PAUSED_SALES = \{.*\};/m;
+ok('workeren har linjen buildet fylder ud', LINE.test(src));
+const pausedTmp = join(tmpdir(), `checkout-route-paused-${process.pid}.mjs`);
+writeFileSync(pausedTmp, src.replace(LINE, 'const PAUSED_SALES = {"deskuptime-pro": "Back <strong>soon</strong>."};'));
+const pausedWorker = (await import(pathToFileURL(pausedTmp).href)).default;
+unlinkSync(pausedTmp);
+unlinkSync(tmp);
+const pausedCall = async (q) => {
+  const r = await pausedWorker.fetch(new Request(`https://mahope.tools/api/checkout${q}`), env, {});
+  return { status: r.status, data: await r.json() };
+};
+const held = await pausedCall('?product=deskuptime-pro');
+ok('et pauset produkt svarer 200 med sit navn og sin pris',
+  held.status === 200 && held.data.product === 'deskuptime-pro' && held.data.price_usd === 19, JSON.stringify(held.data));
+ok('et pauset produkt har intet link, heller ikke KV-overstyringen fra punkt 4',
+  held.data.checkout_url === null && held.data.buyable === false && held.data.live === false, JSON.stringify(held.data));
+ok('beskeden er ren tekst', held.data.note === 'Back soon.', held.data.note);
+const open = await pausedCall('?product=clean-copy-pro');
+ok('pausen rammer kun sit eget produkt',
+  open.data.checkout_url === EXPECTED['clean-copy-pro'] && open.data.buyable === true, JSON.stringify(open.data));
 
 console.log(fail ? `\n${fail} fejl` : `\ncheckout-route: alt grønt (${pass})`);
 process.exit(fail ? 1 : 0);

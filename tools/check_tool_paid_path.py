@@ -1227,6 +1227,7 @@ def _self_test() -> int:
     check("de undtagne ruter er dem, porten kan begrunde",
           set(undtagne) == {"/bulk-url-checker", "/security-headers-checker",
                             "/bugbottle-demo", "/privacy", "/terms",
+                            "/da/privacy", "/da/terms",
                             "/support", "/da/support", "/site-icons",
                             "/cookie-consent-banner-demo"},
           f"{sorted(undtagne)}")

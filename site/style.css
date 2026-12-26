@@ -921,3 +921,7 @@ main.layout-wide > .crumbs + .container { padding-top: 0; }
   pre { white-space: pre-wrap; border: 1px solid #ccc; }
   thead th { position: static; }
 }
+
+/* Vilkår og refundering ved hver købsknap (tools/buy_terms.py). */
+.buy-terms { display: block; flex-basis: 100%; margin-top: 0.6rem; font-size: 0.85rem; line-height: 1.5; font-weight: 400; color: var(--color-text-muted); text-align: inherit; }
+.buy-terms a { margin-right: 0.5rem; white-space: nowrap; }

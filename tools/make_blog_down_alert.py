@@ -11,7 +11,7 @@ TODAY = '2026-08-26'
 ROOT = '/Users/madsholstjensen/hermes-passiv'
 URL_EN = f'{BASE}/blog/get-notified-when-website-goes-down'
 URL_DA = f'{BASE}/da/blog/faa-besked-naar-hjemmeside-er-nede'
-REL_DL = 'https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.7'
+REL_DL = 'https://github.com/mahope/deskuptime/releases/download/desktop-v0.2.8'
 
 FAQS_EN = [
     ('How do I get notified when my website goes down?',
@@ -142,13 +142,13 @@ def build(lang):
     if lang == 'en':
         dl = f"""<div style="text-align:center;margin-top:24px;">
       <a class="btn-primary" href="{REL_DL}/DeskUptime-macOS-aarch64-apple-darwin.zip">macOS (Apple Silicon)</a>
-      &nbsp; <a class="btn-primary" href="{REL_DL}/DeskUptime_0.2.7_x64-setup.exe">Windows</a>
+      &nbsp; <a class="btn-primary" href="{REL_DL}/DeskUptime_0.2.8_x64-setup.exe">Windows</a>
       &nbsp; <a class="btn-secondary" href="/deskuptime/">Product page</a>
     </div>"""
     else:
         dl = f"""<div style="text-align:center;margin-top:24px;">
       <a class="btn-primary" href="{REL_DL}/DeskUptime-macOS-aarch64-apple-darwin.zip">macOS (Apple Silicon)</a>
-      &nbsp; <a class="btn-primary" href="{REL_DL}/DeskUptime_0.2.7_x64-setup.exe">Windows</a>
+      &nbsp; <a class="btn-primary" href="{REL_DL}/DeskUptime_0.2.8_x64-setup.exe">Windows</a>
       &nbsp; <a class="btn-secondary" href="/da/deskuptime/">Produktside</a>
     </div>"""
     faq_html = '\n    '.join(f'<div class="card"><h3>{q}</h3><p>{a}</p></div>' for q, a in faqs)

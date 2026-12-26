@@ -17,6 +17,8 @@ on:
       - 'build_sites.py'
       - 'tools/brand.py'
       - 'tools/pagepass.py'
+      - 'tools/paused_sales.py'
+      - 'tools/buy_terms.py'
       - 'tools/route_inventory.py'
       - 'tools/route_inventory.json'
       - 'tools/check_sitemaps.py'
@@ -41,6 +43,7 @@ on:
       - 'tools/check_asset_instructions.py'
       - 'tools/build_clean_copy_archives.py'
       - 'tools/check_product_copy.py'
+      - 'tools/make_blog_down_alert.py'
       # Gatestrækket `jsonld-types` dømmer strukturerede data på hver udgivet
       # side. Uden portens egen fil i filteret kunne en push, der kun tilføjer
       # en ny fejlform til porten, springe netop den port over som afgør om
@@ -283,6 +286,10 @@ on:
       - 'tools/test_weekly_report.py'
       - 'tools/test_deploy_workflow.py'
       - 'tests/stripe-worker.test.mjs'
+      - 'tools/render_mail_preview.mjs'
+      - 'docs/mail-preview/**'
+      - 'tools/test_umami_tag.py'
+      - 'tests/site-events.test.mjs'
       # Gatestrækket `eaa-action` dømmer `action.yml`, workflow-skabelonen og
       # salgssiden, og kører CLI'en for rigtigt. Ude af filteret kunne en push,
       # der kun laver actionen om — altså præcis den push der ændrer på hvad

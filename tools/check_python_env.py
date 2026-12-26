@@ -642,8 +642,12 @@ def run_self_test() -> int:
     # C-udvidelserne i `stdlib_names` kan ikke mutationeres gennem `run_checks`:
     # de læses fra `sysconfig` i den kørende interpreter, ikke fra workspace-kopien.
     # Så de får deres egen kontrol, der køres mod `stdlib_names` direkte.
+    # Med `sys.builtin_module_names`, ligesom `check_declared_matches_imports`:
+    # Ubuntus egen python3 bygger `zlib` ind i fortolkeren, så der ligger ingen
+    # `zlib.*.so` i `lib-dynload`, og kontrollen var rød på en maskine hvor
+    # porten selv klassificerer `zlib` rigtigt.
     controls: list[tuple[str, bool]] = []
-    names = stdlib_names()
+    names = stdlib_names() | set(sys.builtin_module_names)
     for module in ("zlib", "readline", "sqlite3", "json", "tarfile", "zipfile"):
         controls.append((f"{module} genkendes som stdlib", module in names))
     with tempfile.TemporaryDirectory() as scratch:

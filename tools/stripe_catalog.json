@@ -10,12 +10,16 @@
     "site/thanks.html",
     "site/support.html",
     "site/da/support.html",
-    "site/terms/index.html"
+    "site/terms/index.html",
+    "site/da/terms/index.html",
+    "site/clean-copy.html",
+    "site/da/clean-copy.html"
   ],
   "products": {
     "clean-copy-pro": {
       "name": "Clean Copy Pro",
       "kind": "license",
+      "status": "active",
       "price_usd": 19,
       "price": "$19/år",
       "price_note": "yearly subscription",
@@ -97,6 +101,12 @@
     "deskuptime-pro": {
       "name": "DeskUptime Pro",
       "kind": "license",
+      "status": "active",
+      "buyable": true,
+      "offer_name": {
+        "en": "Pro desktop licence",
+        "da": "Pro desktop-licens"
+      },
       "price_usd": 19,
       "price": "$19 engang",
       "price_note": "one-time, 3 machines",
@@ -248,6 +258,7 @@
     "transmute-desktop": {
       "name": "Transmute Desktop",
       "kind": "license",
+      "status": "active",
       "price_usd": 19,
       "price": "$19 engang",
       "price_note": "one-time, 3 machines",
@@ -259,6 +270,7 @@
     "eucomply-pro": {
       "name": "EUComply Pro",
       "kind": "license",
+      "status": "active",
       "price_usd": 79,
       "price": "$79/år pr. website",
       "price_note": "yearly subscription per website",
@@ -412,6 +424,7 @@
     "page-profile-pro": {
       "name": "Page Profile Pro",
       "kind": "license",
+      "status": "active",
       "price_usd": 19,
       "price": "$19/år",
       "price_note": "yearly subscription",
@@ -540,6 +553,7 @@
     "eucomply-dpa": {
       "name": "GDPR DPA template",
       "kind": "download",
+      "status": "active",
       "price_usd": 59,
       "price": "$59",
       "price_note": "one-time",
@@ -549,6 +563,7 @@
     "eucomply-nis2-clauses": {
       "name": "NIS2 / DORA Vendor Clause Set",
       "kind": "download",
+      "status": "active",
       "price_usd": 49,
       "price": "$49",
       "price_note": "one-time",
@@ -558,6 +573,7 @@
     "eucomply-nda-clauses": {
       "name": "Mutual NDA Clause Set",
       "kind": "download",
+      "status": "active",
       "price_usd": 29,
       "price": "$29",
       "price_note": "one-time",
@@ -567,6 +583,7 @@
     "eucomply-eaa-statement": {
       "name": "EAA Accessibility Statement",
       "kind": "download",
+      "status": "active",
       "price_usd": 39,
       "price": "$39",
       "price_note": "one-time",
@@ -576,6 +593,7 @@
     "eucomply-report-kit": {
       "name": "Client Compliance Report Kit",
       "kind": "download",
+      "status": "active",
       "price_usd": 69,
       "price": "$69",
       "price_note": "one-time",
@@ -585,6 +603,7 @@
     "eucomply-template-bundle": {
       "name": "EUComply Complete Template Bundle",
       "kind": "download",
+      "status": "active",
       "price_usd": 149,
       "price": "$149",
       "price_note": "one-time",
@@ -594,6 +613,7 @@
     "eu-compliance-ebook-bundle": {
       "name": "EU Compliance E-book Bundle",
       "kind": "download",
+      "status": "active",
       "price_usd": 29,
       "price": "$29",
       "price_note": "one-time",
@@ -603,6 +623,7 @@
     "support-mahope-oss": {
       "name": "Support for Mahoje open source",
       "kind": "donation",
+      "status": "active",
       "price_usd": null,
       "price": "fra 10 kr.",
       "price_min": {
@@ -1835,6 +1856,216 @@
       ],
       "requires_text": [
         "Køb EUComply Pro — 79 $ pr. år"
+      ]
+    },
+    {
+      "path": "site/blog/copy-table-from-website-to-excel.html",
+      "domain": "mahope.tools",
+      "route": "/blog/copy-table-from-website-to-excel",
+      "product": "clean-copy-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Clean Copy Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/blog/copy-table-website-iphone-ipad.html",
+      "domain": "mahope.tools",
+      "route": "/blog/copy-table-website-iphone-ipad",
+      "product": "clean-copy-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Clean Copy Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/blog/copy-table-website-to-google-sheets.html",
+      "domain": "mahope.tools",
+      "route": "/blog/copy-table-website-to-google-sheets",
+      "product": "clean-copy-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Clean Copy Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/blog/paste-into-obsidian-clean-markdown.html",
+      "domain": "mahope.tools",
+      "route": "/blog/paste-into-obsidian-clean-markdown",
+      "product": "clean-copy-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Clean Copy Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/blog/accessibility-audit-cost.html",
+      "domain": "mahope.tools",
+      "route": "/blog/accessibility-audit-cost",
+      "product": "eucomply-pro",
+      "prices": [
+        "$0",
+        "$1",
+        "$10",
+        "$15",
+        "$150",
+        "$18",
+        "$20",
+        "$3",
+        "$30",
+        "$5",
+        "$500",
+        "$500.",
+        "$79",
+        "$8"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
+      ]
+    },
+    {
+      "path": "site/blog/accessibility-overlays-eaa.html",
+      "domain": "mahope.tools",
+      "route": "/blog/accessibility-overlays-eaa",
+      "product": "eucomply-pro",
+      "prices": [
+        "$1",
+        "$149",
+        "$49",
+        "$79"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
+      ]
+    },
+    {
+      "path": "site/blog/free-accessibility-testing-tools.html",
+      "domain": "mahope.tools",
+      "route": "/blog/free-accessibility-testing-tools",
+      "product": "eucomply-pro",
+      "prices": [
+        "$79"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
+      ]
+    },
+    {
+      "path": "site/blog/accessibility-scanner-cli.html",
+      "domain": "mahope.tools",
+      "route": "/blog/accessibility-scanner-cli",
+      "product": "eucomply-pro",
+      "prices": [
+        "$79"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
+      ]
+    },
+    {
+      "path": "site/blog/macos-menu-bar-website-monitor.html",
+      "domain": "mahope.tools",
+      "route": "/blog/macos-menu-bar-website-monitor",
+      "product": "deskuptime-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy DeskUptime Pro — $19 once"
+      ]
+    },
+    {
+      "path": "site/blog/post-deploy-smoke-tests-static-sites.html",
+      "domain": "mahope.tools",
+      "route": "/blog/post-deploy-smoke-tests-static-sites",
+      "product": "deskuptime-pro",
+      "prices": [
+        "$10",
+        "$19",
+        "$2"
+      ],
+      "requires_text": [
+        "Buy DeskUptime Pro — $19 once"
+      ]
+    },
+    {
+      "path": "site/blog/broken-link-checker-free.html",
+      "domain": "mahope.tools",
+      "route": "/blog/broken-link-checker-free",
+      "product": "page-profile-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Page Profile Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/blog/find-all-pages-on-a-website.html",
+      "domain": "mahope.tools",
+      "route": "/blog/find-all-pages-on-a-website",
+      "product": "page-profile-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Page Profile Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/blog/website-metadata-checker.html",
+      "domain": "mahope.tools",
+      "route": "/blog/website-metadata-checker",
+      "product": "page-profile-pro",
+      "prices": [
+        "$19"
+      ],
+      "requires_text": [
+        "Buy Page Profile Pro — $19/year"
+      ]
+    },
+    {
+      "path": "site/books/index.html",
+      "domain": "mahope.tools",
+      "route": "/books/",
+      "product": "eucomply-pro",
+      "prices": [
+        "$79"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
+      ]
+    },
+    {
+      "path": "site/books/compliance-bundle.html",
+      "domain": "mahope.tools",
+      "route": "/books/compliance-bundle",
+      "product": "eucomply-pro",
+      "prices": [
+        "$79"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
+      ]
+    },
+    {
+      "path": "site/books/eaa-shopify.html",
+      "domain": "mahope.tools",
+      "route": "/books/eaa-shopify",
+      "product": "eucomply-pro",
+      "prices": [
+        "$79"
+      ],
+      "requires_text": [
+        "Buy EUComply Pro — $79/year"
       ]
     }
   ],

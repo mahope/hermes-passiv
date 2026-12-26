@@ -77,6 +77,8 @@ STEPS: tuple[Step, ...] = (
             "bugbottle-landing/**",
             "tools/brand.py",
             "tools/pagepass.py",
+            "tools/paused_sales.py",
+            "tools/stripe_catalog.json",
             "tools/route_inventory.py",
             "tools/route_inventory.json",
         ),
@@ -137,6 +139,30 @@ STEPS: tuple[Step, ...] = (
             "tools/weekly_report.py",
         ),
     ),
+    # 20/12-2026: besøgsstatistikken er selvhostet Umami med ét website-id pr.
+    # domæne. Testen beviser tagget og CSP'en; uden `build_sites.py` i filteret
+    # kunne et id, der kun flyttes i manifestet, springe prøven over.
+    Step(
+        id="umami-tag-tests",
+        argv=("python3", "tools/test_umami_tag.py"),
+        inputs=(
+            "tools/test_umami_tag.py",
+            "build_sites.py",
+            "site/site-events.js",
+        ),
+    ),
+    # Hændelsesfilen (udgående links, filhentninger, formularer) køres i en vm
+    # mod en håndlavet DOM: navnene skal være dem historikken er importeret
+    # under, og filen må aldrig kaste, heller ikke når Umami er blokeret.
+    Step(
+        id="site-events-tests",
+        argv=("node", "tests/site-events.test.mjs"),
+        inputs=(
+            "tests/site-events.test.mjs",
+            "site/site-events.js",
+            "tools/stripe_catalog.json",
+        ),
+    ),
     Step(
         id="seo",
         argv=("python3", "tools/seo_check.py"),
@@ -168,6 +194,13 @@ STEPS: tuple[Step, ...] = (
     ),
     # Licensserveren. `_worker.js` leverer nøgler og downloads for rigtige
     # Stripe-køb, så dette step må aldrig droppes fra en kortere liste.
+    # Forhåndsvisningen er det eneste sted nogen ser mailene før en kunde gør,
+    # så den må ikke blive stående på et gammelt layout.
+    Step(
+        id="mail-preview",
+        argv=("node", "tools/render_mail_preview.mjs", "--check"),
+        inputs=("tools/render_mail_preview.mjs", "site/_worker.js", "docs/mail-preview/**"),
+    ),
     Step(
         id="stripe-worker",
         argv=("node", "tests/stripe-worker.test.mjs"),
@@ -710,6 +743,7 @@ STEPS: tuple[Step, ...] = (
             "tools/check_product_copy.py",
             # Indlejret og importeret af checken.
             "tools/make_blog_da_mirrors_461.py",
+            "tools/make_blog_down_alert.py",
             "site/**",
             "tools/stripe_catalog.json",
         ),
@@ -717,7 +751,7 @@ STEPS: tuple[Step, ...] = (
     Step(
         id="product-copy-selftest",
         argv=("python3", "tools/check_product_copy.py", "--self-test"),
-        inputs=("tools/check_product_copy.py", "site/**"),
+        inputs=("tools/check_product_copy.py", "tools/make_blog_down_alert.py", "site/**"),
     ),
     # Lagrings-løfterne. Porten læser både `site/_worker.js` — for at finde de
     # ruter der kalder `rateLimitIp` — og hele `site/`, så begge skal med i
@@ -1275,6 +1309,25 @@ STEPS: tuple[Step, ...] = (
         argv=("python3", "tools/check_stripe_ctas.py", "--self-test"),
         inputs=("tools/check_stripe_ctas.py",),
     ),
+    # Flaget `buyable: false` i katalogen, i begge tilstande: pauset (intet link,
+    # besked i stedet, workeren ved det) og åbent (siderne er uændrede).
+    Step(
+        id="paused-sales-selftest",
+        argv=("python3", "tools/paused_sales.py", "--self-test"),
+        inputs=("tools/paused_sales.py", "tools/stripe_catalog.json", "README.md"),
+    ),
+    # Køberen skal kunne læse vilkår og refundering ved knappen, før de betaler.
+    Step(
+        id="buy-terms-selftest",
+        argv=("python3", "tools/buy_terms.py", "--self-test"),
+        inputs=("tools/buy_terms.py",),
+    ),
+    Step(
+        id="buy-terms",
+        argv=("python3", "tools/buy_terms.py"),
+        inputs=("tools/buy_terms.py", "build_sites.py", "site/**"),
+        needs_dist=True,
+    ),
     # Hvilke betalte produkter der overhovedet *kan* sælges. `stripe-ctas`
     # dømmer et produkt kun når en side sælger det, så de syv dokumenter der
     # ligger i `mahope/paid-products` og endnu ikke er uploadet til KV kunne
@@ -1432,6 +1485,9 @@ STEPS: tuple[Step, ...] = (
             # inventaret er ikke længere bare en valgfri målekilde: en push der
             # kun tilføjer en rute til det skal kunne rødme porten.
             "tools/route_inventory.json",
+            # Sider der stadig serveres, men er taget ud af inventaret
+            # (`noindex`), er også rigtige ruter for regel 5.
+            "tools/unavailable_routes.json",
         ),
     ),
     Step(
@@ -1442,6 +1498,7 @@ STEPS: tuple[Step, ...] = (
             "tools/weekly_report.py",
             "reports/weekly/*.json",
             "tools/route_inventory.json",
+            "tools/unavailable_routes.json",
         ),
     ),
     # Opgave 36: uge 40 skrev `api/stats: name 'count' is not defined` i sin

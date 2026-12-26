@@ -28,9 +28,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 from brand import BRANDS, BRAND_DIR  # noqa: E402
 import book_reader  # noqa: E402
 import pagepass  # noqa: E402
+import buy_terms  # noqa: E402
+import paused_sales  # noqa: E402
 from route_inventory import load_inventory  # noqa: E402
 SITE = ROOT / "site"
 DIST = ROOT / "dist"
+# Produkter med `buyable: false` i katalogen: knappen byttes ud med en besked.
+PAUSED = paused_sales.paused()
 AUDITEDWP_DIR = Path(os.environ.get("AUDITEDWP_DIR") or (ROOT.parent / "auditedwp"))
 AUDITEDWP_DESKUPTIME = AUDITEDWP_DIR / "site" / "deskuptime"
 # The auditedwp tool pages load /assets/site.css and /assets/site.js from the
@@ -54,7 +58,7 @@ OLD_ORIGIN = "https://hermes-passiv.pages.dev"
 SITES: dict[str, dict] = {
     "cleancopy.tools": {
         "project": "cleancopy-tools",
-        "plausible": "pa-YbNKzGphR2i_yUi3wtB9n",
+        "umami": "62451d6c-80d7-463b-8876-fe3d8e8761be",
         "product": "cleancopy",
         "brand": "Clean Copy",
         "github": "https://github.com/mahope/clean-copy",
@@ -112,7 +116,7 @@ SITES: dict[str, dict] = {
     },
     "deskuptime.com": {
         "project": "deskuptime",
-        "plausible": "pa-FvsapRVTKlZ_CzI5WThCL",
+        "umami": "2f224081-e9f9-4c51-9f6f-0dd150b8f634",
         "product": "deskuptime",
         "brand": "DeskUptime",
         "github": "https://github.com/mahope/deskuptime",
@@ -143,7 +147,6 @@ SITES: dict[str, dict] = {
     },
     "bugbottle.dev": {
         "project": "bugbottle-dev",
-        "plausible": "pa-HQm6yfTYvkvAY6ARnXmPp",
         "product": "bugbottle",
         "brand": "BugBottle",
         "github": "https://github.com/mahope/bugbottle",
@@ -181,7 +184,7 @@ SITES: dict[str, dict] = {
     },
     "mahope.tools": {
         "project": "mahope-tools",
-        "plausible": "pa-eO7P8odw5NrYRHEUw8ZIQ",
+        "umami": "e12cc1b3-3fd3-4374-b3c3-bf0c777bd138",
         "product": "mahope",
         "brand": "Mahoje tools",
         "github": "https://github.com/mahope",
@@ -217,7 +220,7 @@ SITES: dict[str, dict] = {
 # through that site's `remap`, and mahope.tools' `rest: True` would have put it
 # on `/deskuptime/` instead of the root the page's `src="/one-off-check.js"`
 # asks for.
-SHARED = ["style.css", "track.js", "shell.js", "_worker.js", "one-off-check.js"]
+SHARED = ["style.css", "track.js", "shell.js", "_worker.js", "one-off-check.js", "site-events.js"]
 # Never copied (regenerated per site, or junk).
 SKIP_NAMES = {"sitemap.xml", "robots.txt"}
 SKIP_SUFFIXES = (".orig", ".bak")
@@ -640,6 +643,7 @@ L10N = {
                report_subject="Bug%20report", bb_badge="Feedback powered by BugBottle",
                privacy_note="No cookies, no trackers — only an anonymous page-view counter we run ourselves.",
                maker_note='Built by Mads Holst Jensen · <a href="https://mahoje.dk">mahoje.dk</a> — developer and technical partner for small businesses, Odense, Denmark.',
+               company="Mahope, CVR 39413892, Denmark",
                license_note='<span>MIT-licensed — source on <a href="{github}">GitHub</a></span>',
                search_label="Search", search_placeholder="Search pages, tools and guides…", search_hint="Type to search every page on this site.",
                search_nav="navigate", search_open="open", search_close="close", theme_label="Theme: system",
@@ -653,6 +657,7 @@ L10N = {
                report_subject="Fejlrapport", bb_badge="Feedback drevet af BugBottle",
                privacy_note="Ingen cookies, ingen trackere — kun en anonym sidevisningstæller, vi selv kører.",
                maker_note='Lavet af Mads Holst Jensen · <a href="https://mahoje.dk">mahoje.dk</a> — udvikler og teknisk partner for små virksomheder, Odense.',
+               company="Mahope, CVR 39413892, Danmark",
                license_note='<span>MIT-licens — kildekode på <a href="{github}">GitHub</a></span>',
                search_label="Søg", search_placeholder="Søg i sider, værktøjer og guides…", search_hint="Skriv for at søge på hele sitet.",
                search_nav="navigér", search_open="åbn", search_close="luk", theme_label="Tema: system",
@@ -1033,21 +1038,54 @@ def bugbottle_tag(site: Site, lang: str) -> str:
             f'data-brand="{site.cfg["brand"]}" data-position="bottom-right" data-scrub></script>')
 
 
-# Plausible CE (analytics.holstjensen.eu, EU-hosted, cookieless). The pa-<id>.js
-# script only sends events once plausible.init() has run, so the init stub
-# always travels with it. Each site has its own script id in SITES[...]["plausible"].
-PLAUSIBLE_HOST = "https://analytics.holstjensen.eu"
-PLAUSIBLE_INIT = ("window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},"
-                  "plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()")
+# Self-hosted Umami (stats.mahoje.dk, EU-hosted, cookieless). Each site has its
+# own website id in SITES[...]["umami"]; a site without one gets no tracker.
+# `data-domains` keeps previews (pages.dev) and local builds out of the numbers.
+#
+# Umami stores the whole query string it is sent. `umamiBeforeSend` cuts it down
+# to utm_* and ref before anything leaves the browser (a share or checkout link
+# can carry an id or a session), reduces the referrer to origin + path, and
+# drops a repeated pageview of the same path (Umami also counts replaceState).
+# It is an inline script on purpose: a file can
+# be blocked or fail to load, and the tracker would then send the query as is.
+# The CSP of every site here already allows inline scripts. The function must
+# stay exactly this text; tools/test_umami_tag.py runs it.
+UMAMI_HOST = "https://stats.mahoje.dk"
+UMAMI_BEFORE_SEND = """(function () {
+  var last = null;
+  window.umamiBeforeSend = function (type, payload) {
+    try {
+      var u = new URL(payload.url, location.origin), keep = new URLSearchParams();
+      u.searchParams.forEach(function (v, k) { if (/^utm_/i.test(k) || k.toLowerCase() === 'ref') keep.set(k, v); });
+      var q = keep.toString();
+      payload.url = u.pathname + (q ? '?' + q : '');
+    } catch (e) { return false; }
+    if (payload.referrer) {
+      try {
+        var r = new URL(payload.referrer, location.origin);
+        payload.referrer = r.origin === location.origin ? r.pathname : r.origin + r.pathname;
+      } catch (e) { delete payload.referrer; }
+    }
+    if (!payload.name) { if (payload.url === last) return false; last = payload.url; }
+    return payload;
+  };
+})();"""
+UMAMI_EVENTS_SRC = "/site-events.js"
 
 
-def add_plausible(site: Site, html: str) -> str:
-    """Put the site's Plausible script and init stub right before </head>, once."""
-    script_id = site.cfg.get("plausible")
-    if not script_id or PLAUSIBLE_HOST in html:
+def add_umami(site: Site, html: str) -> str:
+    """Put the site's Umami scripts right before </head>, once.
+
+    Order matters: the scrubber first, then the tracker, then the events file
+    (outbound links, file downloads, forms; it waits for the tracker itself).
+    """
+    website_id = site.cfg.get("umami")
+    if not website_id or f"{UMAMI_HOST}/s.js" in html:
         return html
-    tags = (f'<script async src="{PLAUSIBLE_HOST}/js/{script_id}.js"></script>\n'
-            f"<script>{PLAUSIBLE_INIT}</script>\n")
+    tags = (f"<script>\n{UMAMI_BEFORE_SEND}\n</script>\n"
+            f'<script defer src="{UMAMI_HOST}/s.js" data-website-id="{website_id}" '
+            f'data-domains="{site.domain},www.{site.domain}" data-before-send="umamiBeforeSend"></script>\n'
+            f'<script defer src="{UMAMI_EVENTS_SRC}"></script>\n')
     return insert_before_end_tag(html, "head", tags)
 
 
@@ -1080,8 +1118,10 @@ def apply_shell(site: Site, key: str, dest: str, text: str, alts: dict[str, str]
                product_line=brand["tagline"][lang],
                footer_links=_nav_links(footer_links, current, "          ").replace("<a ", "<li><a ").replace("</a>", "</a></li>"),
                product_links="\n".join('          <li><a href="%s"%s>%s</a></li>' % (u, ' aria-current="true"' if u == own_url else "", n) for n, u in PRODUCTS),
-               privacy_url="/privacy/" if (SITE / "privacy" / "index.html").exists() and cfg["product"] == "mahope" else "https://mahope.tools/privacy/",
-               terms_url="/terms/" if (SITE / "terms" / "index.html").exists() and cfg["product"] == "mahope" else "https://mahope.tools/terms/",
+               privacy_url=("/da/privacy/" if lang == "da" else "/privacy/") if cfg["product"] == "mahope"
+               else "https://mahope.tools" + ("/da/privacy/" if lang == "da" else "/privacy/"),
+               terms_url=("/da/terms/" if lang == "da" else "/terms/") if cfg["product"] == "mahope"
+               else "https://mahope.tools" + ("/da/terms/" if lang == "da" else "/terms/"),
                support_url=("/da/support" if lang == "da" else "/support") if cfg["product"] == "mahope"
                else "https://mahope.tools" + ("/da/support" if lang == "da" else "/support"),
                maker_note=t["maker_note"], year=datetime.now(timezone.utc).year,
@@ -1235,7 +1275,7 @@ HEADERS_TXT = """/*
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://analytics.holstjensen.eu; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://mahope.tools https:; frame-src 'self' https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://stats.mahoje.dk; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://mahope.tools https:; frame-src 'self' https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'none'; upgrade-insecure-requests
 
 /style.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
@@ -1377,7 +1417,7 @@ def write_generated(site: Site, pages: list[dict], local: dict, global_idx: dict
                             + pagepass.THEME_SCRIPT + '\n'
                             f'<link rel="stylesheet" href="/style.css?v={pagepass.CSS_VERSION}">')
         (dist / fname).parent.mkdir(exist_ok=True)
-        (dist / fname).write_text(rewrite_text(site, add_plausible(site, html), True, local, global_idx), encoding="utf-8")
+        (dist / fname).write_text(rewrite_text(site, add_umami(site, html), True, local, global_idx), encoding="utf-8")
 
     # search: one page per language, same index
     alts = {"en": own + "/search/", "da": own + "/da/search/"}
@@ -1393,7 +1433,7 @@ def write_generated(site: Site, pages: list[dict], local: dict, global_idx: dict
                                               alternates=alts, og_image=own + ("/og-da.png" if lang == "da" else "/og.png"),
                                               dates=None, github=site.cfg["github"], kind="page")
         (dist / fname).parent.mkdir(parents=True, exist_ok=True)
-        (dist / fname).write_text(rewrite_text(site, add_plausible(site, html), True, local, global_idx), encoding="utf-8")
+        (dist / fname).write_text(rewrite_text(site, add_umami(site, html), True, local, global_idx), encoding="utf-8")
 
     # `body` er ren tekst fra kilde-HTML'en, som *ikke* kører gennem
     # `rewrite_text` — den fik derfor den døde `hermes-passiv.pages.dev`-vært
@@ -1498,10 +1538,14 @@ def write_site(site: Site, local: dict, global_idx: dict, kv_id: str, pairs: dic
         if is_html and book_slug and (book_reader.EBOOK / (book_slug + ".epub")).exists():
             text = book_reader.inject(text, book_slug, BOOK_READER_NOTE)
         if is_html:
-            text = add_plausible(site, text)
+            text = add_umami(site, text)
         text = rewrite_text(site, text, is_html, local, global_idx)
         if is_html:
             text = strip_duplicate_pageviews(text)
+            text = paused_sales.pause_html(text, PAUSED)
+            text = buy_terms.add(text, "" if site.cfg["product"] == "mahope" else "https://mahope.tools")
+        elif dest == "_worker.js":
+            text = paused_sales.pause_worker(text, PAUSED)
         out.write_text(text, encoding="utf-8", errors="surrogateescape")
 
     idx_cfg = site.cfg.get("index_from")

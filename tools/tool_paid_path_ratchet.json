@@ -1,7 +1,7 @@
 {
  "note": "Hvert betalt anker på hver dømt værktøjsside, målt af check_tool_paid_path.py. Ratchet: et par der står her og ikke længere findes på siden er rød, fordi en side der mister den vej den lå på er en tilbagefaldet side — også når der stadig står en anden vej på den. Den dømmer OGSÅ et anker der peger på en anden destination end den blev målt med, altså en ombytning: en liste destinationer kan ikke se den, fordi sættet er uændret. `blind` i tool_paid_path_blind.json er det modsatte: sider der MÅLSLIGE ikke har nogen. Begge skrives med `--write --force`.",
  "source": "python3 tools/check_tool_paid_path.py --write  · Parrene er de rå href'er A.paid_anchors() målte i sidens egen tekst, nøglet på ankerets `id` (ellers dets synlige tekst)",
- "measured": "2026-10-09",
+ "measured": "2026-12-22",
  "paths": {
   "/accessibility-statement-generator": {
    "the compliance report": "/compliance-report"
@@ -15,27 +15,48 @@
    "say thanks": "/support"
   },
   "/books": {
-   "EUComply Pro": "/compliance-report"
+   "#17": "/books/eaa-shopify",
+   "Buy EUComply Pro — $79/year": "https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03",
+   "Complete EU Compliance Bundle All 6 e-books listed together — each a free EPUB download See all six →": "/books/compliance-bundle",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify",
+   "EUComply Pro": "/compliance-report",
+   "Read more →": "/books/eaa-shopify",
+   "compliance bundle": "/books/compliance-bundle"
   },
   "/books/build-your-first-chrome-extension": {
-   "Clean Copy": "/clean-copy-tool"
+   "Clean Copy": "/clean-copy-tool",
+   "Complete EU Compliance Bundle": "/books/compliance-bundle",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify"
   },
   "/books/compliance-bundle": {
+   "#7": "/books/eaa-shopify",
+   "Buy EUComply Pro — $79/year": "https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify",
    "EUComply Pro": "/compliance-report"
   },
   "/books/cookie-consent-guide": {
+   "Complete EU Compliance Bundle": "/books/compliance-bundle",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify",
    "EUComply Pro": "/compliance-report"
   },
   "/books/eaa-checklist": {
+   "Complete EU Compliance Bundle": "/books/compliance-bundle",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify",
    "EUComply Pro": "/compliance-report"
   },
   "/books/eaa-shopify": {
+   "Buy EUComply Pro — $79/year": "https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03",
+   "Complete EU Compliance Bundle": "/books/compliance-bundle",
    "EUComply Pro": "/compliance-report"
   },
   "/books/gdpr-for-agencies": {
+   "Complete EU Compliance Bundle": "/books/compliance-bundle",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify",
    "EUComply Pro": "/compliance-report"
   },
   "/books/nis2-for-agencies": {
+   "Complete EU Compliance Bundle": "/books/compliance-bundle",
+   "EAA Compliance for Shopify Stores": "/books/eaa-shopify",
    "EUComply Pro": "/compliance-report"
   },
   "/books/preview-build-your-first-chrome-extension": {
@@ -93,12 +114,16 @@
    "palet-generatoren": "/palette-generator-da"
   },
   "/compliance-guide": {
+   "Accessibility Audit Cost Real 2026 prices — and how to read a quote.": "/blog/accessibility-audit-cost",
+   "Accessibility Scanning from the CLI Automated checks from the command line, free.": "/blog/accessibility-scanner-cli",
    "Cookie Consent for Web Agencies Consent banners that actually comply with GDPR.": "/blog/cookie-consent-gdpr-compliance",
    "Cookie-consent & GDPR (dansk) Reglerne for cookiebannere forklaret på dansk.": "/da/blog/cookie-consent-gdpr-2026",
    "EAA (10 steps)": "/blog/eaa-accessibility-checklist",
    "EAA Checklist: 10 Steps A WordPress-focused walkthrough to EAA compliance.": "/blog/eaa-accessibility-checklist",
+   "Free Accessibility Testing Tools What each tool actually catches — and what it misses.": "/blog/free-accessibility-testing-tools",
    "GDPR vs NIS2: The Overlap Where the two regimes overlap and where they do not.": "/blog/gdpr-vs-nis2-overlap",
    "NIS2-Ready? A Practical Guide Is your small agency covered, and what to do about it.": "/blog/nis2-readiness-guide",
+   "Overlays & the EAA (EN) Why “one line of code” does not make a site compliant.": "/blog/accessibility-overlays-eaa",
    "PrestaShop Accessibility (EAA) EAA compliance for PrestaShop stores.": "/blog/prestashop-eaa-accessibility",
    "Tilgængelighedsscanning fra kommandolinjen (dansk) Gratis CLI-guide til automatiserede tjek.": "/da/blog/tilgaengelighedsscanner-cli",
    "Webflow vs Squarespace Accessibility Site builders compared on accessibility.": "/blog/webflow-vs-squarespace-accessibility",
@@ -133,9 +158,13 @@
    "EUComply Pro": "/da/compliance-report"
   },
   "/copy-clean-guide": {
+   "Clean Paste Into Obsidian Keep your vault clean when pasting from the web.": "/blog/paste-into-obsidian-clean-markdown",
    "Copy Clean Text From Any Website No formatting, no junk — just the words you pointed at.": "/blog/copy-clean-text-from-website",
+   "Copy Tables on iPhone & iPad The Safari bookmarklet method — rows and columns intact, no app needed.": "/blog/copy-table-website-iphone-ipad",
+   "Copy a Website Table Into Excel Select the table, copy, paste — rows and columns intact in Excel.": "/blog/copy-table-from-website-to-excel",
    "Kopiér en tabel fra en PDF (dansk) Samme PDF-guide på dansk.": "/da/blog/kopier-tabel-fra-pdf-til-excel",
-   "Website Table Into Notion Paste real Markdown tables straight into a Notion page.": "/blog/copy-table-website-to-notion"
+   "Website Table Into Notion Paste real Markdown tables straight into a Notion page.": "/blog/copy-table-website-to-notion",
+   "Website Table to Google Sheets The same clean paste works in Sheets, Numbers and Calc.": "/blog/copy-table-website-to-google-sheets"
   },
   "/da/activate": {
    "Clean Copy-webværktøjet": "/da/clean-copy-tool",
@@ -214,6 +243,7 @@
    "Køb Kunderapporteringssæt": "https://buy.stripe.com/00wdR8bn5a6S0OWeF1bMQ09",
    "Køb NIS2 / DORA-leverandørklauselsæt": "https://buy.stripe.com/4gM4gydvd92OapwgN9bMQ06",
    "compliance-rapport": "/da/compliance-report",
+   "e-bøger": "/books/",
    "gratis downloads": "/free-downloads"
   },
   "/da/pricing": {
@@ -249,6 +279,7 @@
    "EUComply Pro": "/da/compliance-report"
   },
   "/free-downloads": {
+   "Accessibility on Shopify": "/books/eaa-shopify",
    "Buy EUComply Pro — $79/year per website": "https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03",
    "page-profile": "/page-profile",
    "the compliance report page": "/compliance-report",
@@ -269,6 +300,7 @@
    "Premium Compliance Report": "/compliance-report",
    "See the seven documents →": "/paid-templates",
    "See what the report covers →": "/compliance-report",
+   "Smoke-test guide →": "/blog/post-deploy-smoke-tests-static-sites",
    "da-color-blindness-simulator": "/color-blindness-simulator-da",
    "da-palette-generator": "/palette-generator-da",
    "page-profile": "/page-profile"
@@ -280,27 +312,37 @@
    "betalte EU-compliance-skabeloner": "/da/paid-templates"
   },
   "/guides": {
+   "Accessibility Overlays & the EAA: Why \"One Line of Code\" Is Not": "/blog/accessibility-overlays-eaa",
    "Automate Your EU Compliance Checks with a GitHub Action — 9 checks in v2": "/blog/compliance-check-github-action",
+   "Automated Accessibility Scanning from the Command Line": "/blog/accessibility-scanner-cli",
    "Bugrapporter i din CI-pipeline: Komplet opsætning med 3 GitHub Actions": "/da/blog/bugrapporter-i-ci-pipeline",
    "Cookie Consent & GDPR Compliance for Web Agencies": "/blog/cookie-consent-gdpr-compliance",
+   "Copy a Table From a Website Into Google Sheets (2026 Guide)": "/blog/copy-table-website-to-google-sheets",
    "Copy a Table From a Website Into Notion": "/blog/copy-table-website-to-notion",
+   "Copy a Table From a Website on iPhone & iPad": "/blog/copy-table-website-iphone-ipad",
    "Desktop Website Monitor: Stop Renting Uptime Monitoring": "/blog/desktop-website-monitor-cli",
    "EAA Accessibility Checklist for WordPress Sites — 10 Steps": "/blog/eaa-accessibility-checklist",
+   "Free Accessibility Testing Tools: What Each One Actually Catches": "/blog/free-accessibility-testing-tools",
    "GDPR vs NIS2: What Overlaps — and What Doesn’t": "/blog/gdpr-vs-nis2-overlap",
    "Get Notified When Your Website Goes Down (Free Desktop Monitor)": "/blog/get-notified-when-website-goes-down",
    "HTML to Markdown from the Terminal — Complete 2026 Guide": "/blog/html-to-markdown-cli",
    "How to Check a URL Redirect Chain (Free Online Tool)": "/blog/check-url-redirect-chain",
    "How to Copy Clean Text From Any Website (No Formatting, No Junk)": "/blog/copy-clean-text-from-website",
+   "How to Copy a Table From a Website Into Excel (and Keep It Clean)": "/blog/copy-table-from-website-to-excel",
    "Is Your Small Web Agency NIS2-Ready? A Practical Guide for 2026": "/blog/nis2-readiness-guide",
+   "MacOS Menu Bar Website Monitor (Free, No Account)": "/blog/macos-menu-bar-website-monitor",
    "Monitor Your Website from GitHub Actions: Free Uptime, SSL & Compliance Checks": "/blog/monitor-website-github-actions-free",
    "Open Graph Checker — Test How Your Links Look When Shared (Free)": "/blog/open-graph-checker",
    "Page Profile Pro — batch audits & client-ready reports, $19/year →": "/page-profile",
+   "Paste Into Obsidian Without the Formatting Mess": "/blog/paste-into-obsidian-clean-markdown",
    "Paste as Markdown in VS Code: The Complete 2026 Guide": "/blog/html-to-markdown-vscode",
+   "Post-Deploy Smoke Tests for Static Sites: 5-Minute GitHub Actions Setup": "/blog/post-deploy-smoke-tests-static-sites",
    "PrestaShop Accessibility: EAA Compliance for Your Store": "/blog/prestashop-eaa-accessibility",
    "Release Integrity: When Our Extension Shipped Without Its Own Fixes": "/blog/release-integrity-explained",
    "Run Bug Reports in Your CI Pipeline: Complete Setup with 3 GitHub Actions": "/blog/bug-reports-in-ci-pipeline",
    "Text-on-Image Contrast Check — How to Test Readability for Free": "/blog/text-on-image-contrast-check",
    "Webflow vs Squarespace: Accessibility Compared": "/blog/webflow-vs-squarespace-accessibility",
+   "What Does an Accessibility Audit Cost in 2026? Real Numbers": "/blog/accessibility-audit-cost",
    "Wix Accessibility: An EAA Compliance Guide": "/blog/wix-eaa-accessibility"
   },
   "/guides/comparison": {
@@ -308,22 +350,27 @@
   },
   "/guides/craftcms-accessibility-check": {
    "NIS2 Readiness Guide for Web Agencies": "/blog/nis2-readiness-guide",
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/drupal-accessibility-check": {
    "NIS2 Readiness Guide for Web Agencies": "/blog/nis2-readiness-guide",
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/ghost-accessibility-check": {
    "NIS2 Readiness Guide for Web Agencies": "/blog/nis2-readiness-guide",
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/joomla-accessibility-check": {
    "NIS2 Readiness Guide for Web Agencies": "/blog/nis2-readiness-guide",
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/magento-accessibility-check": {
-   "EUComply Pro": "/compliance-report"
+   "EUComply Pro": "/compliance-report",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/platforms": {
    "Blog post →": "/blog/prestashop-eaa-accessibility",
@@ -333,34 +380,41 @@
   },
   "/guides/prestashop-accessibility-check": {
    "Cookie Consent and GDPR: What's Actually Required": "/blog/cookie-consent-gdpr-compliance",
-   "PrestaShop Accessibility: EAA Compliance for Your Store": "/blog/prestashop-eaa-accessibility"
+   "PrestaShop Accessibility: EAA Compliance for Your Store": "/blog/prestashop-eaa-accessibility",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/shopify-accessibility-check": {
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/squarespace-accessibility-check": {
    "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
   },
   "/guides/typo3-accessibility-check": {
    "NIS2 Readiness Guide for Web Agencies": "/blog/nis2-readiness-guide",
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/umbraco-accessibility-check": {
    "NIS2 Readiness Guide for Web Agencies": "/blog/nis2-readiness-guide",
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/webflow-accessibility-check": {
    "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
   },
   "/guides/weebly-accessibility-check": {
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost"
   },
   "/guides/wix-accessibility-check": {
    "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
    "Wix Accessibility: An EAA Compliance Guide": "/blog/wix-eaa-accessibility"
   },
   "/guides/wordpress-accessibility-check": {
-   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist"
+   "The EAA Accessibility Checklist": "/blog/eaa-accessibility-checklist",
+   "What an Accessibility Audit Costs in 2026": "/blog/accessibility-audit-cost",
+   "Why Accessibility Overlays Don't Comply With the EAA": "/blog/accessibility-overlays-eaa"
   },
   "/hash-generator": {
    "say thanks": "/support"
@@ -413,7 +467,8 @@
    "Buy Mutual NDA Clause Set": "https://buy.stripe.com/aFafZg1Mv92OdBI8gDbMQ07",
    "Buy NIS2 / DORA Vendor Clause Set": "https://buy.stripe.com/4gM4gydvd92OapwgN9bMQ06",
    "automated compliance report": "/compliance-report",
-   "downloads": "/free-downloads"
+   "downloads": "/free-downloads",
+   "six e-books": "/books/"
   },
   "/palette-generator": {
    "Buy EUComply Pro — $79/year per website": "https://buy.stripe.com/eVq00i4YH6UG69g0ObbMQ03",

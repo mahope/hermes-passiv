@@ -1,0 +1,25 @@
+Subject: Your Page Profile Pro
+
+Thanks for buying Page Profile Pro!
+
+Your license key:
+0123456789abcdef0123456789abcdef
+
+Activate it here: https://mahope.tools/page-profile
+
+Where to paste the key: In a terminal, in the folder with the script: python3 page_profile.py --activate YOUR-KEY
+
+Works on up to 3 devices and renews with your subscription.
+
+Manage your subscription, invoices and VAT ID:
+https://billing.stripe.com/p/login/6oU4gy76PgvgdBIdAXbMQ00
+
+Keep this email. Questions? Just reply.
+
+Not what you expected? You can get a full refund within 14 days. https://mahope.tools/terms/#refunds
+
+--
+Sold by Mahope (Mahoje), CVR 39413892, Denmark
+Support: support@mahope.tools
+Terms: https://mahope.tools/terms/
+You get this email because you bought Page Profile Pro.
