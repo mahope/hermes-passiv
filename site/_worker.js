@@ -5203,8 +5203,8 @@ async function alertMads(env, subject, text, idempotencyKey) {
       body: JSON.stringify({ from: SALES_FROM, to: ['mads@mahope.dk'], subject: `[Stripe] ${subject}`, text,
         tags: [{ name: 'source', value: 'stripe-alert' }] }),
     });
-    // 409: en mail med samme nøgle er allerede sendt eller på vej.
-    if (r.ok || (idempotencyKey && r.status === 409)) return true;
+    // 409: samme nøgle er brugt før. Er den anden mail kun på vej, kan den nå at fejle, så det tæller ikke som sendt.
+    if (r.ok || (idempotencyKey && r.status === 409 && !/concurrent/.test(await r.text()))) return true;
     console.error('besked til Mads fejlede', subject, r.status);
   } catch (e) {
     console.error('besked til Mads fejlede', subject, e && e.message);
@@ -5502,8 +5502,19 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
       return { ok: false, foreign: true, error: 'Order not found.' };
     }
     // Betalt, men vi ved ikke hvad der skal leveres — må aldrig ske i stilhed.
-    await alertMads(env, 'Betaling uden kendt produkt',
-      `Checkout-session ${sessionId} er betalt, men prisen har lookup_key "${(item.price && item.price.lookup_key) || '(ingen)'}", som workeren ikke kender. Køberen har IKKE fået noget leveret.`);
+    // Er beskeden ikke sendt, svarer webhooken 500, så Stripe prøver igen, og
+    // markøren bliver stående, så købet kan ses. Nøglen er fast pr. køb, og
+    // `ukendt:` husker den længere end mailtjenesten, så Mads får én mail.
+    const toldKey = `ukendt:${sessionId}`;
+    let told = false;
+    try { told = !!(await env.VISITS.get(toldKey)); } catch {}
+    const sent = told || await alertMads(env, 'Betaling uden kendt produkt',
+      `Checkout-session ${sessionId} er betalt, men prisen har lookup_key "${(item.price && item.price.lookup_key) || '(ingen)'}", som workeren ikke kender. Køberen har IKKE fået noget leveret.`,
+      `ukendt-${sessionId}`);
+    if (!sent) return { ok: false, unreported: true, error: `Your payment is registered, but we could not deliver this order automatically. Please contact ${SUPPORT_FALLBACK}.` };
+    if (!told) {
+      try { await env.VISITS.put(toldKey, new Date().toISOString(), { expirationTtl: 90 * 86400 }); } catch {}
+    }
     await clearFulfillmentPending(env, pendingKey);
     return { ok: false, error: 'Unknown product. Mads has been notified and will deliver manually.' };
   }
@@ -5872,6 +5883,7 @@ async function handleStripeWebhook(request, env, ctx) {
       const r = await fulfillStripeSession(env, obj.id, undefined, ctx);
       // Mail fejlede: 500 får Stripe til at prøve igen senere (leveringen er idempotent).
       if (r.ok && r.emailed === false) return jsonResp({ ok: false, error: 'Email not sent yet.' }, 500);
+      if (r.unreported) return jsonResp({ ok: false, error: 'Unknown product, and the alert is not sent yet.' }, 500);
       if (r.foreign) return jsonResp({ ok: true, ignored: 'foreign_session' });
       return jsonResp({ ok: true, fulfilled: !!r.ok });
     }
