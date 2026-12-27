@@ -75,6 +75,17 @@ kundeportal. I `tools/stripe_catalog.json` står lifetime under
 `products.<key>.lifetime`, og en købsside med lifetime-knappen erklærer
 `"lifetime": true` i `offers`.
 
+## Samme køber, to abonnementer
+
+Payment Links er faste adresser uden login, og workeren ser først købet, når det
+er betalt. Den kan derfor ikke forhindre, at samme køber betaler det samme
+årsabonnement to gange eller køber lifetime uden at opsige årsabonnementet. Begge
+køb leveres, og Mads får mailen "Muligt dobbeltkøb" med session og abonnementer,
+aldrig køberens mail. EUComply Pro sælges pr. website, så dér kan to være rigtigt.
+Intet opsiges eller refunderes automatisk. Beskeden er bedste indsats: to køb
+inden for et øjeblik og et årsabonnement købt efter lifetime opdages ikke. Skal det forhindres før betalingen, er
+det en indstilling i Stripe (ét abonnement pr. kunde), som gælder hele kontoen.
+
 ## Hvor et køb kom fra
 
 `site/site-events.js` ligger på alle sider og klarer alle købsknapper ens. Et

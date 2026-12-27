@@ -46,6 +46,7 @@ const env = { VISITS, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHS
     return new Response('Not found', { status: 404 });
   } } };
 
+const aboTilstand = {}; const aboNede = new Set();
 const mails = []; let stripeCalls = 0; let resendNede = false; let scanFetches = 0; let privFetches = 0;
 let inspectFetches = 0; let headerFetches = 0; let tungFetches = 0; let fodeFetches = 0; let andetFetches = 0;
 const statsToken = createHash('sha256').update('stats-auth-v1:re_x').digest('hex');
@@ -106,7 +107,11 @@ globalThis.fetch = async (url, opts = {}) => {
     const id = decodeURIComponent(url.split('/sessions/')[1].split('?')[0]);
     return new Response(JSON.stringify(sessions[id] || {}), { status: sessions[id] ? 200 : 404 });
   }
-  if (url.startsWith('https://api.stripe.com/v1/subscriptions/')) return new Response(JSON.stringify({ current_period_end: 2000000000 }));
+  if (url.startsWith('https://api.stripe.com/v1/subscriptions/')) {
+    const id = decodeURIComponent(url.split('/subscriptions/')[1].split('?')[0]);
+    if (aboNede.has(id)) return new Response('{}', { status: 500 });
+    return new Response(JSON.stringify({ current_period_end: 2000000000, status: 'active', ...(aboTilstand[id] || {}) }));
+  }
   // /api/report henter den scannede side. En side uden cookie-banner, med en
   // form over http og uden HSTS/CSP-header giver fund i hver af de tre
   // kategorier, saa testen kan bevise at Pro-analysen virker. Den bruger
@@ -2761,5 +2766,49 @@ k1 = await kilde('cs_live_kildeRRRRRRRRRRRR', '', '&utm_source=andet');
 ok('den første kilde bliver stående', k1.post.source.utm_source === 'linkedin');
 k1 = await kilde('cs_live_kildeSSSSSSSSSSSS', 'mads@example.com', '');
 ok('en ugyldig reference gemmes ikke', k1.svar.ok === true && k1.post.source === undefined, JSON.stringify(k1.post.source));
+// ── Dobbeltkøb: faste betalingslinks uden login, så samme køber kan købe det samme to gange ──
+const dobbeltAlarmer = () => mails.filter(m => /Muligt dobbeltkøb/.test(m.subject || ''));
+const koeb = async (id, mail, lookup, subscription) => {
+  sessions[id] = { status: 'complete', payment_status: 'paid', subscription, customer_details: { email: mail }, line_items: { data: [{ quantity: 1, price: { lookup_key: lookup } }] } };
+  const body = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id } } });
+  const r = await call('/api/stripe-webhook', { method: 'POST', body, headers: { 'stripe-signature': sign(body) } });
+  return r.status === 200 && JSON.parse(kv.get(`ful:${id}`) || '{}').ok === true;
+};
+await koeb('cs_live_dobbeltAAAAAAAAAAAA', 'to@x.dk', 'clean-copy-pro-v1', 'sub_dob_1');
+ok('første abonnement giver ingen alarm', dobbeltAlarmer().length === 0);
+const leveret = await koeb('cs_live_dobbeltBBBBBBBBBBBB', 'TO@x.dk', 'clean-copy-pro-v1', 'sub_dob_2');
+ok('to abonnementer på samme produkt: begge leveres, og Mads får besked', leveret && dobbeltAlarmer().length === 1);
+ok('alarmen har id\'er, men ikke køberens mail', /sub_dob_1/.test(dobbeltAlarmer()[0]?.text || '') && /sub_dob_2/.test(dobbeltAlarmer()[0]?.text || '') && !/to@x\.dk/i.test(dobbeltAlarmer()[0]?.text || ''));
+await koeb('cs_live_dobbeltBBBBBBBBBBBB', 'to@x.dk', 'clean-copy-pro-v1', 'sub_dob_2');
+ok('samme webhook igen giver ikke en alarm mere', dobbeltAlarmer().length === 1);
+await koeb('cs_live_dobbeltCCCCCCCCCCCC', 'to@x.dk', 'page-profile-pro-v1', 'sub_dob_3');
+ok('et andet produkt er ikke et dobbeltkøb', dobbeltAlarmer().length === 1);
+await koeb('cs_live_dobbeltDDDDDDDDDDDD', 'skift@x.dk', 'page-profile-pro-v1', 'sub_dob_4');
+await koeb('cs_live_dobbeltEEEEEEEEEEEE', 'skift@x.dk', 'page-profile-pro-lifetime-v1', null);
+ok('lifetime oven i et årsabonnement, der fornyes, giver besked', dobbeltAlarmer().length === 2 && /lifetime/.test(dobbeltAlarmer()[1]?.text || ''));
+aboTilstand.sub_dob_5 = { cancel_at_period_end: true };
+await koeb('cs_live_dobbeltFFFFFFFFFFFF', 'opsagt@x.dk', 'clean-copy-pro-v1', 'sub_dob_5');
+await koeb('cs_live_dobbeltGGGGGGGGGGGG', 'opsagt@x.dk', 'clean-copy-pro-lifetime-v1', null);
+ok('et opsagt abonnement tæller ikke', dobbeltAlarmer().length === 2);
+await koeb('cs_live_dobbeltHHHHHHHHHHHH', 'nede@x.dk', 'clean-copy-pro-v1', 'sub_dob_6');
+aboNede.add('sub_dob_6');
+ok('kan Stripe ikke svare på opslaget, leveres købet alligevel', await koeb('cs_live_dobbeltIIIIIIIIIIII', 'nede@x.dk', 'clean-copy-pro-v1', 'sub_dob_7'));
+ok('et opslag, der fejler, nævnes i beskeden', dobbeltAlarmer().length === 3 && /Kunne ikke slås op hos Stripe: sub_dob_6/.test(dobbeltAlarmer()[2]?.text || ''));
+await koeb('cs_live_dobbeltJJJJJJJJJJJJ', 'nede@x.dk', 'clean-copy-pro-v1', 'sub_dob_8');
+ok('ét fejlet opslag skjuler ikke de andre', /fornyes: sub_dob_7\. /.test(dobbeltAlarmer()[3]?.text || '') && /sub_dob_6/.test(dobbeltAlarmer()[3]?.text || ''));
+ok('beskeden har en fast nøgle pr. session', dobbeltAlarmer()[3]?.idem === 'dobbelt-cs_live_dobbeltJJJJJJJJJJJJ');
+// Tak-siden først: svaret kommer, mens opslaget stadig venter på Stripe.
+await koeb('cs_live_dobbeltKKKKKKKKKKKK', 'vent@x.dk', 'clean-copy-pro-v1', 'sub_dob_9');
+sessions['cs_live_dobbeltLLLLLLLLLLLL'] = { ...sessions['cs_live_dobbeltKKKKKKKKKKKK'], subscription: 'sub_dob_10' };
+const rigtigFetch = globalThis.fetch; let slip; const laas = new Promise(f => { slip = f; });
+globalThis.fetch = async (url, opts) => { if (String(url).endsWith('/subscriptions/sub_dob_9')) await laas; return rigtigFetch(url, opts); };
+const efter = [];
+const takSvar = await Promise.race([
+  worker.fetch(new Request('https://mahope.tools/api/stripe/fulfillment?session_id=cs_live_dobbeltLLLLLLLLLLLL', { headers: { 'cf-connecting-ip': '203.0.113.77' } }), env, { waitUntil: p => efter.push(p) }),
+  new Promise(f => setTimeout(() => f(null), 2000)),
+]);
+ok('tak-siden venter ikke på opslaget', takSvar?.status === 200 && !!(await takSvar.json()).license_key && dobbeltAlarmer().length === 4);
+slip(); await Promise.all(efter); globalThis.fetch = rigtigFetch;
+ok('beskeden kommer bagefter', dobbeltAlarmer().length === 5);
 console.log(`${pass}/${pass + fail} ok`);
 process.exit(fail ? 1 : 0);
