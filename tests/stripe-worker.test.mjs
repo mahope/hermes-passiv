@@ -20,7 +20,13 @@ const VISITS = {
   head: async (k) => (kv.has(k) ? { metadata: null } : null),
   put: async (k, v) => { kv.set(k, typeof v === 'string' ? v : v); },
   delete: async (k) => { kv.delete(k); },
-  list: async ({ prefix = '' } = {}) => ({ keys: [...kv.keys()].filter(key => key.startsWith(prefix)).sort().map(name => ({ name })), list_complete: true }),
+  // Som den rigtige binding: højst `limit` nøgler ad gangen, og resten med `cursor`.
+  list: async ({ prefix = '', limit = 1000, cursor } = {}) => {
+    const alle = [...kv.keys()].filter(key => key.startsWith(prefix)).sort().map(name => ({ name }));
+    const fra = Number(cursor || 0);
+    const til = fra + limit;
+    return { keys: alle.slice(fra, til), ...(til < alle.length ? { list_complete: false, cursor: String(til) } : { list_complete: true }) };
+  },
 };
 const WHSEC = 'whsec_test123';
 const env = { VISITS, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, RESEND_API_KEY: 're_x',
@@ -2771,7 +2777,9 @@ const dobbeltAlarmer = () => mails.filter(m => /Muligt dobbeltkøb/.test(m.subje
 const koeb = async (id, mail, lookup, subscription) => {
   sessions[id] = { status: 'complete', payment_status: 'paid', subscription, customer_details: { email: mail }, line_items: { data: [{ quantity: 1, price: { lookup_key: lookup } }] } };
   const body = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id } } });
-  const r = await call('/api/stripe-webhook', { method: 'POST', body, headers: { 'stripe-signature': sign(body) } });
+  const baggrund = [];
+  const r = await worker.fetch(new Request('https://mahope.tools/api/stripe-webhook', { method: 'POST', body, headers: { 'stripe-signature': sign(body) } }), env, { waitUntil: p => baggrund.push(p) });
+  await Promise.all(baggrund);
   return r.status === 200 && JSON.parse(kv.get(`ful:${id}`) || '{}').ok === true;
 };
 await koeb('cs_live_dobbeltAAAAAAAAAAAA', 'to@x.dk', 'clean-copy-pro-v1', 'sub_dob_1');
@@ -2810,5 +2818,88 @@ const takSvar = await Promise.race([
 ok('tak-siden venter ikke på opslaget', takSvar?.status === 200 && !!(await takSvar.json()).license_key && dobbeltAlarmer().length === 4);
 slip(); await Promise.all(efter); globalThis.fetch = rigtigFetch;
 ok('beskeden kommer bagefter', dobbeltAlarmer().length === 5);
+const alarmFor = (id) => dobbeltAlarmer().filter(m => m.idem === `dobbelt-${id}`);
+// Mange køb: abonnementet, der fornyes, ligger efter de første 100 i KV's rækkefølge.
+await koeb('cs_live_dobbeltzzzzzzzzzzzz', 'mange@x.dk', 'clean-copy-pro-v1', 'sub_mange_sidst');
+const mangePrefix = [...kv.keys()].find(k => k.startsWith('lic-email:') && k.endsWith(':cs_live_dobbeltzzzzzzzzzzzz')).slice(0, -'cs_live_dobbeltzzzzzzzzzzzz'.length);
+for (let i = 0; i < 120; i++) {
+  kv.set(`${mangePrefix}cs_live_a${String(i).padStart(4, '0')}`, `mange-${i}`);
+  kv.set(`lic:mange-${i}`, JSON.stringify({ product: 'page-profile-pro', stripe_subscription: `sub_andet_${i}` }));
+}
+await koeb('cs_live_dobbeltMMMMMMMMMMMM', 'mange@x.dk', 'clean-copy-pro-v1', 'sub_mange_ny');
+ok('et abonnement efter de første 100 køb findes også', /fornyes: sub_mange_sidst\. /.test(alarmFor('cs_live_dobbeltMMMMMMMMMMMM')[0]?.text || '') && !/ikke færdigt/.test(alarmFor('cs_live_dobbeltMMMMMMMMMMMM')[0]?.text || ''));
+// Genforsøg: licensen er gemt, men ordren er ikke, så webhooken fejler og kommer igen.
+await koeb('cs_live_dobbeltNNNNNNNNNNNN', 'igen@x.dk', 'clean-copy-pro-v1', 'sub_igen_1');
+const rigtigPut = VISITS.put; let ordreFejl = 1;
+VISITS.put = async (k, v, o) => { if (k === 'ful:cs_live_dobbeltOOOOOOOOOOOO' && ordreFejl-- > 0) throw new Error('KV nede'); return rigtigPut(k, v, o); };
+const foersteForsoeg = await koeb('cs_live_dobbeltOOOOOOOOOOOO', 'igen@x.dk', 'clean-copy-pro-v1', 'sub_igen_2');
+const andetForsoeg = await koeb('cs_live_dobbeltOOOOOOOOOOOO', 'igen@x.dk', 'clean-copy-pro-v1', 'sub_igen_2');
+VISITS.put = rigtigPut;
+ok('genforsøget leverer, og tjekket springes ikke over', !foersteForsoeg && andetForsoeg && alarmFor('cs_live_dobbeltOOOOOOOOOOOO').length === 1);
+// Stripe hænger på alle opslag: webhooken svarer straks, og mailen når af sted inden for Cloudflares 30 sekunder.
+// Tiden går 20 gange hurtigere her, så 25 sekunder er 1.250 ms.
+for (let i = 0; i < 12; i++) await koeb(`cs_live_haenger${String(i).padStart(12, '0')}`, 'haenger@x.dk', 'clean-copy-pro-v1', `sub_haenger_${i}`);
+const antalFoer = dobbeltAlarmer().length;
+const rigtigSetTimeout = globalThis.setTimeout; const rigtigTimeout = AbortSignal.timeout;
+globalThis.setTimeout = (f, ms, ...a) => rigtigSetTimeout(f, ms / 20, ...a);
+AbortSignal.timeout = (ms) => rigtigTimeout.call(AbortSignal, ms / 20);
+globalThis.fetch = (url, opts) => /\/subscriptions\/sub_haenger_\d+$/.test(String(url))
+  ? new Promise((_, afvis) => opts?.signal?.addEventListener('abort', () => afvis(new Error('afbrudt'))))
+  : rigtigFetch(url, opts);
+sessions['cs_live_haengerNNNNNNNNNNNN'] = { ...sessions['cs_live_haenger000000000000'], subscription: null, line_items: { data: [{ quantity: 1, price: { lookup_key: 'clean-copy-pro-lifetime-v1' } }] } };
+const haengBody = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_live_haengerNNNNNNNNNNNN' } } });
+const haengBaggrund = [];
+const haengSvar = await Promise.race([
+  worker.fetch(new Request('https://mahope.tools/api/stripe-webhook', { method: 'POST', body: haengBody, headers: { 'stripe-signature': sign(haengBody) } }), env, { waitUntil: p => haengBaggrund.push(p) }),
+  new Promise(f => rigtigSetTimeout(() => f(null), 1000)),
+]);
+ok('hænger Stripe, svarer webhooken stadig, og købet er leveret', haengSvar?.status === 200 && JSON.parse(kv.get('ful:cs_live_haengerNNNNNNNNNNNN') || '{}').ok === true && dobbeltAlarmer().length === antalFoer);
+await Promise.race([Promise.all(haengBaggrund), new Promise(f => rigtigSetTimeout(f, 1250))]);
+const haengAlarm = alarmFor('cs_live_haengerNNNNNNNNNNNN');
+ok('hænger Stripe, kommer beskeden inden for tiden og siger, at tjekket ikke blev færdigt', haengAlarm.length === 1 && /Kunne ikke slås op hos Stripe: sub_haenger_/.test(haengAlarm[0].text) && /ikke færdigt/.test(haengAlarm[0].text));
+globalThis.setTimeout = rigtigSetTimeout; AbortSignal.timeout = rigtigTimeout; globalThis.fetch = rigtigFetch;
+// KV-listen fejler: købet leveres, og beskeden siger, at tjekket mangler.
+const rigtigList = VISITS.list;
+VISITS.list = async () => { throw new Error('KV nede'); };
+const udenListe = await koeb('cs_live_dobbeltPPPPPPPPPPPP', 'liste@x.dk', 'clean-copy-pro-v1', 'sub_liste');
+VISITS.list = rigtigList;
+ok('fejler opslaget i KV, leveres købet, og beskeden siger det', udenListe && /ikke færdigt/.test(alarmFor('cs_live_dobbeltPPPPPPPPPPPP')[0]?.text || ''));
+// Mailtjenesten fejler. Hurtigt ur igen, så pausen mellem forsøgene ikke koster tid.
+globalThis.setTimeout = (f, ms, ...a) => rigtigSetTimeout(f, ms / 20, ...a);
+const rigtigError = console.error; const logget = [];
+console.error = (...a) => { logget.push(a.join(' ')); };
+let beskedFejl = 0; let beskedKald = 0; let beskedSvar = () => new Response('{}', { status: 503 });
+globalThis.fetch = (url, opts) => {
+  if (url === 'https://api.resend.com/emails' && /Muligt dobbeltkøb/.test(opts.body)) {
+    beskedKald++;
+    if (beskedFejl-- > 0) return beskedSvar(opts);
+  }
+  return rigtigFetch(url, opts);
+};
+await koeb('cs_live_dobbeltQQQQQQQQQQQQ', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_1');
+beskedFejl = 2;
+ok('fejler mailtjenesten kort, leveres købet, og beskeden kommer i et nyt forsøg',
+  await koeb('cs_live_dobbeltRRRRRRRRRRRR', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_2') && beskedKald === 3 && alarmFor('cs_live_dobbeltRRRRRRRRRRRR').length === 1);
+beskedFejl = 3; beskedSvar = () => { throw new Error('ingen forbindelse'); };
+ok('er mailtjenesten nede hele vejen, leveres købet, og fejlen står i loggen',
+  await koeb('cs_live_dobbeltSSSSSSSSSSSS', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_3') && alarmFor('cs_live_dobbeltSSSSSSSSSSSS').length === 0
+  && logget.some(l => /besked til Mads fejlede/.test(l)) && !logget.some(l => /post@x\.dk/.test(l)));
+await koeb('cs_live_dobbeltSSSSSSSSSSSS', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_3');
+await koeb('cs_live_dobbeltSSSSSSSSSSSS', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_3');
+ok('næste levering af samme køb sender beskeden, og kun én gang',
+  alarmFor('cs_live_dobbeltSSSSSSSSSSSS').length === 1 && /sub_post_1, sub_post_2/.test(alarmFor('cs_live_dobbeltSSSSSSSSSSSS')[0].text)
+  && !kv.has('dobbelt-mangler:cs_live_dobbeltSSSSSSSSSSSS'));
+// Hænger mailtjenesten, afbrydes hvert forsøg, og svaret til Stripe venter ikke.
+AbortSignal.timeout = (ms) => rigtigTimeout.call(AbortSignal, ms / 20);
+beskedKald = 0; beskedFejl = 1;
+beskedSvar = (opts) => new Promise((_, afvis) => opts.signal?.addEventListener('abort', () => afvis(new Error('afbrudt'))));
+const haengMail = await Promise.race([koeb('cs_live_dobbeltTTTTTTTTTTTT', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_4'), new Promise(f => rigtigSetTimeout(() => f(null), 1500))]);
+ok('hænger mailtjenesten, afbrydes forsøget, og det næste lykkes', haengMail === true && beskedKald === 2 && alarmFor('cs_live_dobbeltTTTTTTTTTTTT').length === 1);
+// 409 fra Resend: mailen med samme nøgle er sendt af den anden vej (tak-side eller webhook).
+beskedKald = 0; beskedFejl = 1; beskedSvar = () => new Response('{}', { status: 409 });
+await koeb('cs_live_dobbeltUUUUUUUUUUUU', 'post@x.dk', 'clean-copy-pro-v1', 'sub_post_5');
+ok('er mailen allerede sendt af den anden vej, prøves der ikke igen', beskedKald === 1 && !kv.has('dobbelt-mangler:cs_live_dobbeltUUUUUUUUUUUU'));
+globalThis.setTimeout = rigtigSetTimeout; AbortSignal.timeout = rigtigTimeout; globalThis.fetch = rigtigFetch; console.error = rigtigError;
+ok('alle beskeder går kun til Mads', dobbeltAlarmer().length > 0 && dobbeltAlarmer().every(m => JSON.stringify(m.to) === '["mads@mahope.dk"]' && !m.cc && !m.bcc));
 console.log(`${pass}/${pass + fail} ok`);
 process.exit(fail ? 1 : 0);

@@ -82,9 +82,16 @@ er betalt. Den kan derfor ikke forhindre, at samme køber betaler det samme
 årsabonnement to gange eller køber lifetime uden at opsige årsabonnementet. Begge
 køb leveres, og Mads får mailen "Muligt dobbeltkøb" med session og abonnementer,
 aldrig køberens mail. EUComply Pro sælges pr. website, så dér kan to være rigtigt.
-Intet opsiges eller refunderes automatisk. Beskeden er bedste indsats: to køb
-inden for et øjeblik og et årsabonnement købt efter lifetime opdages ikke. Skal det forhindres før betalingen, er
-det en indstilling i Stripe (ét abonnement pr. kunde), som gælder hele kontoen.
+Intet opsiges eller refunderes automatisk.
+
+Tjekket kører i baggrunden efter leveringen og ser alle køberens licenser igennem
+på højst 12 sekunder. Når det ikke det hele, eller svarer Stripe ikke, sendes
+mailen alligevel og siger det. Afviser mailtjenesten den, prøves der tre gange, og
+fejlen skrives i loggen. Lykkes det stadig ikke, prøves der igen, næste gang samme
+køb slås op (tak-siden eller webhooken). Beskeden er bedste indsats: to køb inden for et
+øjeblik og et årsabonnement købt efter lifetime opdages ikke. Skal det forhindres
+før betalingen, er det en indstilling i Stripe (ét abonnement pr. kunde), som
+gælder hele kontoen.
 
 ## Hvor et køb kom fra
 
