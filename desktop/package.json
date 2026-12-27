@@ -85,7 +85,10 @@
     "electron-builder": "^26.15.3"
   },
   "overrides": {
-    "http-cache-semantics": "^4.3.0"
+    "http-cache-semantics": "^4.3.0",
+    "tar": "~8.1.12",
+    "minimatch@^9": "^11.0.22",
+    "minimatch@^10": "^11.0.22"
   },
   "engines": {
     "node": ">=22.12.0"
