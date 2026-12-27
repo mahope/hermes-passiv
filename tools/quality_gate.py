@@ -1320,12 +1320,12 @@ STEPS: tuple[Step, ...] = (
     Step(
         id="buy-terms-selftest",
         argv=("python3", "tools/buy_terms.py", "--self-test"),
-        inputs=("tools/buy_terms.py",),
+        inputs=("tools/buy_terms.py", "tools/stripe_catalog.json"),
     ),
     Step(
         id="buy-terms",
         argv=("python3", "tools/buy_terms.py"),
-        inputs=("tools/buy_terms.py", "build_sites.py", "site/**"),
+        inputs=("tools/buy_terms.py", "tools/stripe_catalog.json", "build_sites.py", "site/**"),
         needs_dist=True,
     ),
     # Hvilke betalte produkter der overhovedet *kan* sælges. `stripe-ctas`

@@ -75,7 +75,7 @@ kundeportal. I `tools/stripe_catalog.json` står lifetime under
 `products.<key>.lifetime`, og en købsside med lifetime-knappen erklærer
 `"lifetime": true` i `offers`.
 
-## Samme køber, to abonnementer
+## Samme køber, samme produkt to gange
 
 Payment Links er faste adresser uden login, og workeren ser først købet, når det
 er betalt. Den kan derfor ikke forhindre, at samme køber betaler det samme
@@ -84,12 +84,19 @@ køb leveres, og Mads får mailen "Muligt dobbeltkøb" med session og abonnement
 aldrig køberens mail. EUComply Pro sælges pr. website, så dér kan to være rigtigt.
 Intet opsiges eller refunderes automatisk.
 
+Ved hver købsknap til et produkt med licensnøgle står "Already bought it? Find your
+key" (`tools/buy_terms.py`). Linket fører til `/license-lookup`, som siger, at
+årsabonnementer fornyes af sig selv, og viser vejen til nøglen: ordremailen, takkesiden
+i browserhistorikken, opslaget eller support. Opslaget kræver ordrenummeret (`cs_…`),
+som kun står i takkesidens adresse. Købsknappen er altid åben, og intet gemmes i browseren.
+
 Tjekket kører i baggrunden efter leveringen og ser alle køberens licenser igennem
 på højst 12 sekunder. Når det ikke det hele, eller svarer Stripe ikke, sendes
 mailen alligevel og siger det. Afviser mailtjenesten den, prøves der tre gange, og
 fejlen skrives i loggen. Lykkes det stadig ikke, prøves der igen, næste gang samme
 køb slås op (tak-siden eller webhooken). Beskeden er bedste indsats: to køb inden for et
-øjeblik og et årsabonnement købt efter lifetime opdages ikke. Skal det forhindres
+øjeblik kan stadig slippe forbi. Et køb oven i en licens uden udløb opdages også
+(lifetime, DeskUptime Pro og Transmute Desktop); en refunderet licens tæller ikke. Skal det forhindres
 før betalingen, er det en indstilling i Stripe (ét abonnement pr. kunde), som
 gælder hele kontoen.
 

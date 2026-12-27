@@ -5,6 +5,9 @@
 gruppe af Stripe-købslinks i sidens HTML. Dér står linjen kun i `dist/`;
 kildesiderne i `site/` er uændrede. Købskort, som et script tegner, får den ikke
 automatisk: linjen skrives i scriptet, og porten herunder er rød, hvis den mangler.
+Ved produkter med licensnøgle slutter linjen med et link til nøgleopslaget. En kunde,
+der har glemt sit køb, finder dermed nøglen i stedet for at betale igen. Knappen er
+altid åben, og intet gemmes i browseren. Byggeriet lægger også linket i scripts på siderne.
 Den læser alle inline scripts og alle `.js`-filer i `dist/` undtagen workeren.
 Donationer er ikke et køb og får den ikke.
 
@@ -13,11 +16,16 @@ Donationer er ikke et køb og får den ikke.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
 
 DIST = Path(__file__).resolve().parent.parent / "dist"
+CATALOG = json.loads((Path(__file__).resolve().parent / "stripe_catalog.json").read_text(encoding="utf-8"))["products"]
+#: Betalingslinks til produkter med licensnøgle, også lifetime-udgaven.
+LICENSE_LINKS = tuple(link for product in CATALOG.values() if product.get("kind") == "license"
+                      for link in (product.get("payment_link"), (product.get("lifetime") or {}).get("payment_link")) if link)
 BUY = r'<a\b[^>]*\bhref="https://buy\.stripe\.com/[^"]*"[^>]*>'
 BLOCK_END_RE = re.compile(r"</(p|div|li|td|article|section)>", re.I)
 #: Kommentarer og scripts er ikke indhold; en skabelon i et script får ingen linje.
@@ -31,6 +39,39 @@ TEXT = {
     "en": ("Paid securely through Stripe.", "Terms", "14-day refund policy"),
     "da": ("Sikker betaling via Stripe.", "Vilkår", "14 dages fuld refundering"),
 }
+
+
+OWNED = {
+    "en": ("Already bought it?", "/license-lookup", "Find your key"),
+    "da": ("Har du allerede købt?", "/da/license-lookup", "Find din nøgle"),
+}
+
+
+def owned(lang: str, base: str) -> str:
+    lead, path, text = OWNED[lang]
+    return f'<br>{lead} <a href="{base}{path}">{text}</a>'
+
+
+def is_license(link: str) -> bool:
+    return any(url in link for url in LICENSE_LINKS)
+
+
+def _has_owned(near: str, lang: str) -> bool:
+    """Står nøglelinket på sidens sprog inde i den første linje efter knappen?"""
+    start = near.find(MARK)
+    path = OWNED[lang][1]
+    return start >= 0 and re.search(r'(?:"|mahope\.tools)' + re.escape(path) + '"', near[start:].split("</span>")[0]) is not None
+
+
+def _add_owned(html: str, lang: str, base: str) -> str:
+    """Nøglelinket sidst i hver linje, der hører til en knap med licens."""
+    for start in reversed([m.start() for m in re.finditer(re.escape(MARK), html)]):
+        end = html.find("</span>", start)
+        previous = html.rfind(MARK, 0, start)
+        # Alle knapper siden den forrige linje hører til denne.
+        if end > 0 and "/license-lookup" not in html[start:end] and is_license(html[max(previous, start - NEAR, 0):start]):
+            html = html[:end] + owned(lang, base) + html[end:]
+    return html
 
 
 def note(lang: str, base: str) -> str:
@@ -54,15 +95,16 @@ def add(html: str, base: str = "") -> str:
             spots.add(end.start())
     for spot in sorted(spots, reverse=True):
         html = html[:spot] + note(lang, base) + html[spot:]
-    return html
+    return _add_owned(html, lang, base)
 
 
 def problems(html: str) -> int:
     """Antal købslinks uden vilkår og refundering tæt på."""
     bad = 0
+    lang = "da" if re.search(r'<html[^>]*\blang="da"', html[:400], re.I) else "en"
     for match in _buy_links(html):
         near = html[match.end():match.end() + NEAR]
-        if not (MARK in near and "/terms/" in near and "/terms/#refunds" in near):
+        if not (MARK in near and "/terms/" in near and "/terms/#refunds" in near) or (is_license(match.group(0)) and not _has_owned(near, lang)):
             bad += 1
     return bad
 
@@ -75,9 +117,11 @@ def scripts(html: str) -> list[str]:
 def script_problems(source: str, terms: str = "/terms/") -> int:
     """Antal købslinks i et script uden vilkår og refundering tæt på."""
     bad = 0
+    lookup = r"/da/license-lookup" if terms == "/da/terms/" else r"(?<!/da)/license-lookup"
     for match in re.finditer(re.escape(BUY_URL), source):
         near = source[match.end():match.end() + NEAR]
-        if not ("buy-terms" in near and terms in near and terms + "#refunds" in near):
+        link = source[match.start():match.end() + 40]
+        if not ("buy-terms" in near and terms in near and terms + "#refunds" in near) or (is_license(link) and not re.search(lookup, near)):
             bad += 1
     return bad
 
@@ -154,7 +198,7 @@ def main() -> int:
         pages += 1
         if missing:
             bad += 1
-            print(f"FEJL {path.relative_to(DIST)}: {missing} købslinks uden vilkår og refundering ved knappen")
+            print(f"FEJL {path.relative_to(DIST)}: {missing} købslinks uden vilkår, refundering eller nøglelink ved knappen")
     if not pages:
         print("FEJL: ingen købssider i dist/. Kør build_sites.py først.")
         return 1

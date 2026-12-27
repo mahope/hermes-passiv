@@ -5361,6 +5361,9 @@ const DOUBLE_ALERT_TRIES = 3;
  * at blive trukket. Licenserne findes på mailens hash (`lic-email:`), og Stripe
  * afgør, om abonnementet løber.
  *
+ * En licens uden udløb (lifetime eller et engangsprodukt) er også et fund: så er
+ * det nye køb måske overflødigt. En refunderet licens er ikke aktiv og tæller ikke.
+ *
  * Skriver løbende i `out`, så beskeden kan sendes med det, der er fundet, når
  * tiden er gået: `unknown` er abonnementer uden svar endnu, og `complete` er
  * kun sand, når alle køb er set igennem.
@@ -5374,6 +5377,7 @@ async function findOtherRenewing(env, { emailHash, sessionId, productKey, subscr
       const key = await env.VISITS.get(name);
       const rec = key ? JSON.parse((await env.VISITS.get(`lic:${key}`)) || 'null') : null;
       if (!rec || rec.product !== productKey) return;
+      if (rec.status === 'active' && !rec.stripe_subscription && !rec.expires_at) out.forever.add(rec.stripe_session);
       subId = rec.stripe_subscription;
     } catch { skipped = true; return; }
     if (!subId || subId === subscription) return;
@@ -5405,7 +5409,7 @@ async function findOtherRenewing(env, { emailHash, sessionId, productKey, subscr
  */
 async function alertDoubleSubscription(env, order) {
   const { sessionId, productKey, subscription } = order;
-  const out = { found: new Set(), unknown: new Set(), complete: false };
+  const out = { found: new Set(), forever: new Set(), unknown: new Set(), complete: false };
   const abort = new AbortController();
   let timer;
   try {
@@ -5413,13 +5417,15 @@ async function alertDoubleSubscription(env, order) {
     const search = findOtherRenewing(env, order, out, abort.signal)
       .catch(e => console.error('dobbeltkøb-tjek fejlede', e && e.message));
     await Promise.race([search, timeUp]);
-    if (!out.found.size && !out.unknown.size && out.complete) return true;
+    if (!out.found.size && !out.forever.size && !out.unknown.size && out.complete) return true;
     const text = `Checkout-session ${sessionId} (${productKey}) er betalt og leveret. `
       + (out.found.size ? `Samme køber har abonnementer, der stadig fornyes: ${[...out.found].join(', ')}. ` : '')
+      + (out.forever.size ? `Samme køber har allerede en licens uden udløb: ${[...out.forever].join(', ')}. ` : '')
       + (out.unknown.size ? `Kunne ikke slås op hos Stripe: ${[...out.unknown].join(', ')}. ` : '')
-      + (out.complete ? '' : 'Tjekket blev ikke færdigt, så køberen kan have flere abonnementer. ')
-      + 'Nyt køb: ' + (subscription || 'engangskøb (lifetime)') + '. '
+      + (out.complete ? '' : 'Tjekket blev ikke færdigt, så køberen kan have flere licenser. ')
+      + 'Nyt køb: ' + (subscription || 'engangskøb') + '. '
       + (STRIPE_PRODUCTS[productKey].perSite ? 'Produktet sælges pr. website, så to kan være rigtigt. ' : '')
+      + (STRIPE_PRODUCTS[productKey].subscription ? '' : `Én licens dækker ${STRIPE_PRODUCTS[productKey].maxDevices} maskiner, så to kan være rigtigt til flere maskiner. `)
       + 'Intet er opsagt eller refunderet.';
     for (let i = 1; i <= DOUBLE_ALERT_TRIES; i++) {
       // Tak-side, webhook og et genforsøg kan nå hertil for samme køb: samme session = samme mail.
@@ -5587,7 +5593,7 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
   // Hertil når hvert køb, også når et tidligere forsøg stoppede efter licensen:
   // ledgeren ovenfor afgør det, ikke om licensen er ny. Der ventes aldrig på
   // tjekket, så det kan hverken stoppe eller forsinke leveringen.
-  if (emailHash && product.subscription) {
+  if (emailHash) {
     const alert = alertDoubleSubscription(env, { emailHash, sessionId, productKey, subscription: stripeId(s.subscription) || null });
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(alert);
   }
