@@ -13,12 +13,13 @@ copyFileSync(src, tmp);
 const worker = (await import(pathToFileURL(tmp).href)).default;
 
 const kv = new Map();
+const kvUdloeb = new Map();
 const VISITS = {
   get: async (k, type) => { const v = kv.get(k); if (v === undefined) return null; return type === 'arrayBuffer' ? new TextEncoder().encode(v).buffer : v; },
   // Kun metadata, som den rigtige binding: workeren må aldrig hente en hel fil
   // for at finde ud af om den er der.
   head: async (k) => (kv.has(k) ? { metadata: null } : null),
-  put: async (k, v) => { kv.set(k, typeof v === 'string' ? v : v); },
+  put: async (k, v, o) => { kv.set(k, typeof v === 'string' ? v : v); kvUdloeb.set(k, o && o.expirationTtl); },
   delete: async (k) => { kv.delete(k); },
   // Som den rigtige binding: højst `limit` nøgler ad gangen, og resten med `cursor`.
   list: async ({ prefix = '', limit = 1000, cursor } = {}) => {
@@ -619,6 +620,33 @@ for (const [navn, id, felter, alarm] of [
     ? nye.length === 1 && nye[0].subject === '[Stripe] Betaling uden kendt produkt' && nye[0].text.includes(id) && j.fulfilled === false && j.ignored === undefined
     : nye.length === 0 && j.ignored === 'foreign_session'), JSON.stringify({ svar: j, mails: nye.map((m) => m.subject) }));
   ok(`ukendt køb, ${navn}: ingen pending-markør`, ledgerFor(id).length === 0);
+}
+// 4c) Mailen til Mads fejler: Stripe skal prøve igen, og Mads får præcis én mail.
+{
+  const id = 'cs_live_ukendtmailJJJJJJJJ';
+  const alarmer = () => mails.filter((m) => /uden kendt produkt/.test(m.subject || '') && m.text.includes(id));
+  const hook = () => wh('checkout.session.completed', { id, payment_status: 'paid' });
+  const fejllog = console.error; console.error = () => {};
+  ukendtKoeb(id, { payment_link: 'plink_test' });
+  resendNede = true;
+  r = await hook();
+  ok('ukendt køb, mail nede: webhooken svarer 500, så Stripe prøver igen', r.status === 500 && alarmer().length === 0, r.status);
+  ok('ukendt køb, mail nede: markøren bliver, så købet kan ses', ledgerFor(id).join() === `fulpending:${id}`);
+  r = await hentUkendt(id); j = await r.json();
+  ok('ukendt køb, mail nede: tak-siden lover ikke, at Mads har fået besked', r.status === 404 && !/notified/.test(j.error) && /payment is registered/.test(j.error), j.error);
+  resendNede = false;
+  const rigtig = globalThis.fetch;
+  globalThis.fetch = (url, opts) => url === 'https://api.resend.com/emails'
+    ? Promise.resolve(new Response('{"name":"concurrent_idempotent_requests"}', { status: 409 })) : rigtig(url, opts);
+  r = await hook();
+  ok('ukendt køb, mailen er kun på vej: stadig 500', r.status === 500, r.status);
+  globalThis.fetch = rigtig;
+  r = await hook(); j = await r.json();
+  ok('ukendt køb: genforsøget sender mailen og svarer 200', r.status === 200 && j.fulfilled === false && alarmer().length === 1 && alarmer()[0].idem === `ukendt-${id}` && alarmer()[0].to.join() === 'mads@mahope.dk', r.status);
+  await hook(); await hentUkendt(id);
+  ok('ukendt køb: samme køb igen giver ikke en mail mere', alarmer().length === 1 && ledgerFor(id).length === 0, alarmer().length);
+  ok('ukendt køb: at mailen er sendt, huskes uden udløb', kv.has(`ukendt:${id}`) && kvUdloeb.get(`ukendt:${id}`) === undefined, kvUdloeb.get(`ukendt:${id}`));
+  console.error = fejllog;
 }
 // 5) Donation: ok, ingen alarm, ingen kundemail
 const m2 = mails.length;
