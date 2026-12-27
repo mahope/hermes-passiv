@@ -152,7 +152,7 @@ i Stripe-kundeportalen:
 
 https://billing.stripe.com/p/login/6oU4gy76PgvgdBIdAXbMQ00
 
-Linket vises på `/thanks`, på `/support` og under opsigelse i `site/terms/`, og
+Linket vises på `/thanks`, `/support`, `/license-lookup` og under opsigelse i `site/terms/`, og
 i leveringsmailen for de tre årlige produkter. Engangskøb (DeskUptime Pro,
 Transmute Desktop, alle downloads og donationen) får **ikke** linket, fordi
 deres betaling ikke fornyes. Kun denne ene portal-URL må bruges offentligt.
