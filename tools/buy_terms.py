@@ -94,6 +94,11 @@ def judge(name: str, text: str) -> tuple[bool, int]:
 
 def self_test() -> int:
     buy = '<a class="b" href="https://buy.stripe.com/x">Buy</a>'
+    lic = '<a class="b" href="https://buy.stripe.com/6oU4gy76PgvgdBIdAXbMQ00">Buy</a>'
+    owned = add(f'<html lang="en"><p>{lic}</p></html>')
+    owned_da = add(f'<html lang="da"><p>{lic}</p></html>', "https://mahope.tools")
+    OWNED_EN = '<a href="/license-lookup">Find your key</a>'
+    drawn = f"<html lang=\"en\"><script>h += '<p>{lic}{note('en', '')}</p>';</script></html>"
     page = f'<html lang="en"><p>{buy} <a href="https://buy.stripe.com/y">Lifetime</a></p><div>{buy}</div></html>'
     out = add(page)
     danish = add(page.replace('"en"', '"da"'), "https://mahope.tools")
@@ -115,6 +120,19 @@ def self_test() -> int:
         "mutation: dansk side med engelske vilkår i scriptet er rød": judge("a.html", card.replace('"en"', '"da"')) == (True, 1),
         "JSON-LD er ikke en knap": judge("a.html", f'<script type="application/ld+json">{{"url":"{BUY_URL}x"}}</script>') == (False, 0),
         "mutation: .js uden linjen er rød": judge("a.js", f"anchor('{BUY_URL}x')") == (True, 1),
+    }
+    checks |= {
+        "licens: køberen kan finde sin nøgle ved knappen": owned.count('/license-lookup"') == 1 and "Already bought it?" in owned and problems(owned) == 0,
+        "licens: dansk tekst og adresse": 'https://mahope.tools/da/license-lookup"' in owned_da and "Har du allerede købt?" in owned_da,
+        "en skabelon har ingen nøgle at finde": "license-lookup" not in out,
+        "mutation: nøglelink uden for linjen tæller ikke": problems(owned.replace(OWNED_EN, "").replace("</p>", OWNED_EN + "</p>")) == 1,
+        "mutation: dansk side med engelsk nøglelink er rød": problems(owned_da.replace("/da/license-lookup", "/license-lookup")) == 1,
+        "mutation: engelsk script med dansk nøglelink er rødt": script_problems(add(drawn).replace("/license-lookup", "/da/license-lookup")) == 1,
+        "mutation: licensknap uden nøglelink er rød": problems(owned.replace("/license-lookup", "/x")) == 1,
+        "mutation: script med licensknap uden nøglelink er rød": judge("a.html", drawn) == (True, 1),
+        "byggeriet lægger nøglelinket i scriptets linje": judge("a.html", add(drawn)) == (True, 0) and add(drawn).count("/license-lookup") == 1,
+        "nøglelinket kommer kun én gang": add(owned) == owned and add(add(drawn)) == add(drawn),
+        "købslinket er uændret": lic in owned,
     }
     failed = [name for name, good in checks.items() if not good]
     for name in failed:
