@@ -2790,7 +2790,7 @@ let k1 = await kilde('cs_live_kildeQQQQQQQQQQQQ', 'cleancopy_home_newsletter', '
 ok('ordren gemmer reference og gyldige utm, og intet andet', JSON.stringify(k1.post.source) === JSON.stringify({ client_reference_id: 'cleancopy_home_newsletter', utm_source: 'newsletter', utm_campaign: 'jul-26' }), JSON.stringify(k1.post.source));
 ok('køberens svar har ingen kilde', k1.svar.ok === true && k1.svar.source === undefined && /^[a-f0-9]{32}$/.test(k1.svar.license_key));
 const webhookFoerst = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_live_kildeRRRRRRRRRRRR' } } });
-sessions.cs_live_kildeRRRRRRRRRRRR = { ...sessions.cs_live_kildeQQQQQQQQQQQQ, client_reference_id: 'mahope_pricing_direct' };
+sessions.cs_live_kildeRRRRRRRRRRRR = { ...sessions.cs_live_kildeQQQQQQQQQQQQ, client_reference_id: 'mahope_pricing_direct', customer_details: { email: 'webhook-foerst@x.dk' } };
 await call('/api/stripe-webhook', { method: 'POST', body: webhookFoerst, headers: { 'stripe-signature': sign(webhookFoerst) } });
 ok('webhooken gemmer referencen alene', JSON.stringify(JSON.parse(kv.get('ful:cs_live_kildeRRRRRRRRRRRR')).source) === '{"client_reference_id":"mahope_pricing_direct"}');
 const mailsFoerKilde = mails.length;
@@ -2802,8 +2802,8 @@ k1 = await kilde('cs_live_kildeSSSSSSSSSSSS', 'mads@example.com', '');
 ok('en ugyldig reference gemmes ikke', k1.svar.ok === true && k1.post.source === undefined, JSON.stringify(k1.post.source));
 // ── Dobbeltkøb: faste betalingslinks uden login, så samme køber kan købe det samme to gange ──
 const dobbeltAlarmer = () => mails.filter(m => /Muligt dobbeltkøb/.test(m.subject || ''));
-const koeb = async (id, mail, lookup, subscription) => {
-  sessions[id] = { status: 'complete', payment_status: 'paid', subscription, customer_details: { email: mail }, line_items: { data: [{ quantity: 1, price: { lookup_key: lookup } }] } };
+const koeb = async (id, mail, lookup, subscription, payment_intent) => {
+  sessions[id] = { status: 'complete', payment_status: 'paid', subscription, ...(payment_intent ? { payment_intent } : {}), customer_details: { email: mail }, line_items: { data: [{ quantity: 1, price: { lookup_key: lookup } }] } };
   const body = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id } } });
   const baggrund = [];
   const r = await worker.fetch(new Request('https://mahope.tools/api/stripe-webhook', { method: 'POST', body, headers: { 'stripe-signature': sign(body) } }), env, { waitUntil: p => baggrund.push(p) });
@@ -2821,7 +2821,7 @@ await koeb('cs_live_dobbeltCCCCCCCCCCCC', 'to@x.dk', 'page-profile-pro-v1', 'sub
 ok('et andet produkt er ikke et dobbeltkøb', dobbeltAlarmer().length === 1);
 await koeb('cs_live_dobbeltDDDDDDDDDDDD', 'skift@x.dk', 'page-profile-pro-v1', 'sub_dob_4');
 await koeb('cs_live_dobbeltEEEEEEEEEEEE', 'skift@x.dk', 'page-profile-pro-lifetime-v1', null);
-ok('lifetime oven i et årsabonnement, der fornyes, giver besked', dobbeltAlarmer().length === 2 && /lifetime/.test(dobbeltAlarmer()[1]?.text || ''));
+ok('lifetime oven i et årsabonnement, der fornyes, giver besked', dobbeltAlarmer().length === 2 && /Nyt køb: engangskøb/.test(dobbeltAlarmer()[1]?.text || ''));
 aboTilstand.sub_dob_5 = { cancel_at_period_end: true };
 await koeb('cs_live_dobbeltFFFFFFFFFFFF', 'opsagt@x.dk', 'clean-copy-pro-v1', 'sub_dob_5');
 await koeb('cs_live_dobbeltGGGGGGGGGGGG', 'opsagt@x.dk', 'clean-copy-pro-lifetime-v1', null);
@@ -2833,6 +2833,35 @@ ok('et opslag, der fejler, nævnes i beskeden', dobbeltAlarmer().length === 3 &&
 await koeb('cs_live_dobbeltJJJJJJJJJJJJ', 'nede@x.dk', 'clean-copy-pro-v1', 'sub_dob_8');
 ok('ét fejlet opslag skjuler ikke de andre', /fornyes: sub_dob_7\. /.test(dobbeltAlarmer()[3]?.text || '') && /sub_dob_6/.test(dobbeltAlarmer()[3]?.text || ''));
 ok('beskeden har en fast nøgle pr. session', dobbeltAlarmer()[3]?.idem === 'dobbelt-cs_live_dobbeltJJJJJJJJJJJJ');
+// Den modsatte rækkefølge: køberen har allerede en licens uden udløb og køber så det samme igen.
+{
+  const foer = mails.length;
+  const nye = () => mails.slice(foer).filter(m => /Muligt dobbeltkøb/.test(m.subject || ''));
+  await koeb('cs_live_lifetimeAAAAAAAAAAAA', 'livstid@x.dk', 'clean-copy-pro-lifetime-v1', null);
+  ok('den første lifetime giver ingen besked', nye().length === 0);
+  await koeb('cs_live_lifetimeBBBBBBBBBBBB', 'livstid@x.dk', 'page-profile-pro-v1', 'sub_liv_1');
+  ok('lifetime på et andet produkt er ikke et dobbeltkøb', nye().length === 0);
+  const ok1 = await koeb('cs_live_lifetimeCCCCCCCCCCCC', 'livstid@x.dk', 'clean-copy-pro-v1', 'sub_liv_2');
+  ok('årsabonnement efter lifetime leveres og giver besked', ok1 && nye().length === 1
+    && /uden udløb: cs_live_lifetimeAAAAAAAAAAAA\. /.test(nye()[0]?.text || '') && !/fornyes: /.test(nye()[0]?.text || '') && !/livstid@/.test(nye()[0]?.text || ''), nye()[0]?.text);
+  await koeb('cs_live_lifetimeDDDDDDDDDDDD', 'livstid2@x.dk', 'clean-copy-pro-lifetime-v1', null);
+  await koeb('cs_live_lifetimeEEEEEEEEEEEE', 'livstid2@x.dk', 'clean-copy-pro-lifetime-v1', null);
+  ok('lifetime to gange giver besked', nye().length === 2 && /uden udløb: cs_live_lifetimeDDDDDDDDDDDD\. /.test(nye()[1]?.text || ''));
+  await koeb('cs_live_lifetimeFFFFFFFFFFFF', 'livstid3@x.dk', 'clean-copy-pro-lifetime-v1', null, 'pi_liv_3');
+  // En rigtig refundering gennem webhooken, så det er vejen, der prøves, og ikke kun feltet.
+  const refusion = JSON.stringify({ type: 'charge.refunded', data: { object: { id: 'ch_liv', payment_intent: 'pi_liv_3', refunded: true, amount: 3900, amount_refunded: 3900 } } });
+  await call('/api/stripe-webhook', { method: 'POST', body: refusion, headers: { 'stripe-signature': sign(refusion) } });
+  const noegle = JSON.parse(kv.get('ful:cs_live_lifetimeFFFFFFFFFFFF')).license_key;
+  ok('refunderingen tilbagekaldte licensen', JSON.parse(kv.get(`lic:${noegle}`)).status === 'revoked', kv.get(`lic:${noegle}`));
+  await koeb('cs_live_lifetimeGGGGGGGGGGGG', 'livstid3@x.dk', 'clean-copy-pro-v1', 'sub_liv_3');
+  ok('en refunderet lifetime tæller ikke', nye().length === 2);
+  await koeb('cs_live_lifetimeHHHHHHHHHHHH', 'maskine@x.dk', 'deskuptime-pro-v1', null);
+  ok('det første engangskøb giver ingen besked', nye().length === 2);
+  await koeb('cs_live_lifetimeIIIIIIIIIIII', 'maskine@x.dk', 'deskuptime-pro-v1', null);
+  ok('samme engangslicens to gange giver besked med forbehold for flere maskiner', nye().length === 3
+    && /uden udløb: cs_live_lifetimeHHHHHHHHHHHH\. /.test(nye()[2]?.text || '') && /flere maskiner/.test(nye()[2]?.text || '') && /Nyt køb: engangskøb\. /.test(nye()[2]?.text || ''), nye()[2]?.text);
+  mails.splice(foer); // de næste prøver tæller alle beskeder
+}
 // Tak-siden først: svaret kommer, mens opslaget stadig venter på Stripe.
 await koeb('cs_live_dobbeltKKKKKKKKKKKK', 'vent@x.dk', 'clean-copy-pro-v1', 'sub_dob_9');
 sessions['cs_live_dobbeltLLLLLLLLLLLL'] = { ...sessions['cs_live_dobbeltKKKKKKKKKKKK'], subscription: 'sub_dob_10' };

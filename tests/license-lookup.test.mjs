@@ -25,6 +25,8 @@ const PAGES = [
       emptySeats: /not on any\s*'\s*\+\s*'machine yet/,
       // Det ord som står for «frie pladser», så sætningen dømmes på sproget.
       friePladser: 'places',
+      fornyes: 'renew by themselves',
+      forbehold: ['While your subscription is active', 'EUComply Pro is sold per website', 'One-time purchases do not renew'],
     },
   },
   {
@@ -38,15 +40,39 @@ const PAGES = [
       lifetime: 'udløber aldrig',
       emptySeats: /ikke på nogen\s*'\s*\+\s*'maskine endnu/,
       friePladser: 'pladser',
+      fornyes: 'fornyes af sig selv',
+      forbehold: ['Så længe dit abonnement løber', 'EUComply Pro købes pr. website', 'Engangskøb fornyes ikke'],
     },
   },
 ];
+
+// En kunde, der tror, at årsabonnementet skal købes igen, lander her fra købsknappen.
+const PORTAL = 'https://billing.stripe.com/p/login/6oU4gy76PgvgdBIdAXbMQ00';
+const laerer = (html, copy) => {
+  const tekst = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  return {
+    fornyes: tekst.includes(copy.fornyes) && tekst.includes(`href="${PORTAL}"`),
+    // En opsagt kunde og et website mere er rigtige køb, så rådet må ikke stå uden forbehold.
+    forbehold: copy.forbehold.every(f => tekst.replace(/\s+/g, ' ').includes(f)),
+    mailFoerst: tekst.indexOf('orders@mahoje.dk') > 0 && tekst.indexOf('orders@mahoje.dk') < tekst.indexOf('id="lookupForm"'),
+    // Kvitteringsmailen har ikke ordrenummeret, så siden må ikke sende kunden derhen efter det.
+    sandtNummer: !/line of your Mahoje receipt|-linjen i din Mahoje|order\s+reference from your Stripe|ordrehenvisningen fra din Stripe|reference at the top|ordrehenvisning øverst/.test(tekst),
+  };
+};
 
 let fails = 0;
 const ok = (name, cond, info = '') => {
   if (!cond) { fails++; console.log(`FEJL ${name}${info ? ' — ' + info : ''}`); }
   else console.log(`ok ${name}`);
 };
+
+for (const side of PAGES) {
+  const l = laerer(readFileSync(side.src, 'utf8'), side.copy);
+  ok(`${side.navn}: siden siger, at abonnementet fornyes, og linker til kundeportalen`, l.fornyes);
+  ok(`${side.navn}: rådet om ikke at købe igen har forbehold`, l.forbehold);
+  ok(`${side.navn}: ordremailen nævnes før formularen`, l.mailFoerst);
+  ok(`${side.navn}: siden henviser kun til ordrenummeret, hvor det findes`, l.sandtNummer);
+}
 
 /** Kilde for én funktion i sidens indlejrede script, eller null. */
 function extractFn(html, name) {

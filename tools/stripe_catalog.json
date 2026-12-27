@@ -13,7 +13,9 @@
     "site/terms/index.html",
     "site/da/terms/index.html",
     "site/clean-copy.html",
-    "site/da/clean-copy.html"
+    "site/da/clean-copy.html",
+    "site/license-lookup.html",
+    "site/da/license-lookup.html"
   ],
   "products": {
     "clean-copy-pro": {

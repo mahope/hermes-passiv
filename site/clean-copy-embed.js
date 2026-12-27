@@ -160,6 +160,7 @@
     nudgeKeep: 'Intet bliver taget fra dig. Alle fire tilstande på denne side, og ingen grænse for hvor meget tekst du sætter ind, forbliver gratis.',
     nudgeBuy: 'Køb Clean Copy Pro — 19 $/år',
     termsLead: 'Sikker betaling via Stripe.',
+    ownedLead: 'Har du allerede købt?', owned: 'Find din nøgle',
     terms: 'Vilkår',
     refunds: '14 dages fuld refundering',
     nudgeNote: 'Én licens dækker 5 enheder. Aktivér den på webværktøjet, så åbnes batch-konverteringen også her.',
@@ -196,6 +197,7 @@
     nudgeKeep: 'Nothing here is taken away. All four modes on this page, and no limit on how much text you paste, stay free.',
     nudgeBuy: 'Buy Clean Copy Pro — $19/year',
     termsLead: 'Paid securely through Stripe.',
+    ownedLead: 'Already bought it?', owned: 'Find your key',
     terms: 'Terms',
     refunds: '14-day refund policy',
     nudgeNote: 'One licence covers 5 devices. Activate it on the web tool and batch conversion unlocks here too.',
@@ -316,6 +318,9 @@
     terms.appendChild(anchor(da ? 'https://mahope.tools/da/terms/' : 'https://mahope.tools/terms/', null, T.terms));
     terms.appendChild(document.createTextNode(' '));
     terms.appendChild(anchor(da ? 'https://mahope.tools/da/terms/#refunds' : 'https://mahope.tools/terms/#refunds', null, T.refunds));
+    terms.appendChild(el('br'));
+    terms.appendChild(document.createTextNode(T.ownedLead + ' '));
+    terms.appendChild(anchor(da ? 'https://mahope.tools/da/license-lookup' : 'https://mahope.tools/license-lookup', null, T.owned));
     p.appendChild(terms);
     nudge.appendChild(p);
     var note = el('p', 'pro-card-note');
