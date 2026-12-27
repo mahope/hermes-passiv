@@ -5504,7 +5504,7 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
     // Betalt, men vi ved ikke hvad der skal leveres — må aldrig ske i stilhed.
     // Er beskeden ikke sendt, svarer webhooken 500, så Stripe prøver igen, og
     // markøren bliver stående, så købet kan ses. Nøglen er fast pr. køb, og
-    // `ukendt:` husker den længere end mailtjenesten, så Mads får én mail.
+    // `ukendt:` udløber ikke, så et gammelt tak-link ikke giver en mail mere.
     const toldKey = `ukendt:${sessionId}`;
     let told = false;
     try { told = !!(await env.VISITS.get(toldKey)); } catch {}
@@ -5513,7 +5513,7 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
       `ukendt-${sessionId}`);
     if (!sent) return { ok: false, unreported: true, error: `Your payment is registered, but we could not deliver this order automatically. Please contact ${SUPPORT_FALLBACK}.` };
     if (!told) {
-      try { await env.VISITS.put(toldKey, new Date().toISOString(), { expirationTtl: 90 * 86400 }); } catch {}
+      try { await env.VISITS.put(toldKey, new Date().toISOString()); } catch {}
     }
     await clearFulfillmentPending(env, pendingKey);
     return { ok: false, error: 'Unknown product. Mads has been notified and will deliver manually.' };

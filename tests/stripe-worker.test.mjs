@@ -13,12 +13,13 @@ copyFileSync(src, tmp);
 const worker = (await import(pathToFileURL(tmp).href)).default;
 
 const kv = new Map();
+const kvUdloeb = new Map();
 const VISITS = {
   get: async (k, type) => { const v = kv.get(k); if (v === undefined) return null; return type === 'arrayBuffer' ? new TextEncoder().encode(v).buffer : v; },
   // Kun metadata, som den rigtige binding: workeren må aldrig hente en hel fil
   // for at finde ud af om den er der.
   head: async (k) => (kv.has(k) ? { metadata: null } : null),
-  put: async (k, v) => { kv.set(k, typeof v === 'string' ? v : v); },
+  put: async (k, v, o) => { kv.set(k, typeof v === 'string' ? v : v); kvUdloeb.set(k, o && o.expirationTtl); },
   delete: async (k) => { kv.delete(k); },
   // Som den rigtige binding: højst `limit` nøgler ad gangen, og resten med `cursor`.
   list: async ({ prefix = '', limit = 1000, cursor } = {}) => {
@@ -644,6 +645,7 @@ for (const [navn, id, felter, alarm] of [
   ok('ukendt køb: genforsøget sender mailen og svarer 200', r.status === 200 && j.fulfilled === false && alarmer().length === 1 && alarmer()[0].idem === `ukendt-${id}` && alarmer()[0].to.join() === 'mads@mahope.dk', r.status);
   await hook(); await hentUkendt(id);
   ok('ukendt køb: samme køb igen giver ikke en mail mere', alarmer().length === 1 && ledgerFor(id).length === 0, alarmer().length);
+  ok('ukendt køb: at mailen er sendt, huskes uden udløb', kv.has(`ukendt:${id}`) && kvUdloeb.get(`ukendt:${id}`) === undefined, kvUdloeb.get(`ukendt:${id}`));
   console.error = fejllog;
 }
 // 5) Donation: ok, ingen alarm, ingen kundemail
