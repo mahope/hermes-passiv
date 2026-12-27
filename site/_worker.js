@@ -5192,18 +5192,24 @@ async function rateLimitIp(request, env, scope, max) {
   }
 }
 
-/** Besked til Mads, når en betaling ikke kan leveres automatisk. */
+/** Besked til Mads om en betaling, han skal se på. Svarer, om mailen er taget imod, og kaster aldrig. */
 async function alertMads(env, subject, text, idempotencyKey) {
-  if (!env.RESEND_API_KEY) return;
+  if (!env.RESEND_API_KEY) return false;
   try {
-    await fetch('https://api.resend.com/emails', {
-      method: 'POST',
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST', signal: AbortSignal.timeout(4000),
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json',
         ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
       body: JSON.stringify({ from: SALES_FROM, to: ['mads@mahope.dk'], subject: `[Stripe] ${subject}`, text,
         tags: [{ name: 'source', value: 'stripe-alert' }] }),
     });
-  } catch {}
+    // 409: en mail med samme nøgle er allerede sendt eller på vej.
+    if (r.ok || (idempotencyKey && r.status === 409)) return true;
+    console.error('besked til Mads fejlede', subject, r.status);
+  } catch (e) {
+    console.error('besked til Mads fejlede', subject, e && e.message);
+  }
+  return false;
 }
 
 /**
@@ -5341,49 +5347,102 @@ function isForeignSession(session) {
 }
 
 /**
+ * Hele tjekket må tage så længe. Cloudflare stopper arbejde i baggrunden efter
+ * 30 sekunder, og mailen skal også nå af sted: tre forsøg à højst 4 sekunder
+ * med et sekund imellem.
+ */
+const DOUBLE_CHECK_MS = 12000;
+const DOUBLE_ALERT_TRIES = 3;
+
+/**
  * Køberens andre abonnementer på samme produkt, der stadig fornyes. Payment
  * Links er faste adresser uden login, så den samme køber kan betale det samme
  * link to gange eller købe lifetime oven i et årsabonnement, der bliver ved med
  * at blive trukket. Licenserne findes på mailens hash (`lic-email:`), og Stripe
- * afgør, om abonnementet løber. Kan ét ikke slås op, tjekkes resten stadig, og
- * det nævnes som `unknown` i beskeden.
+ * afgør, om abonnementet løber.
+ *
+ * Skriver løbende i `out`, så beskeden kan sendes med det, der er fundet, når
+ * tiden er gået: `unknown` er abonnementer uden svar endnu, og `complete` er
+ * kun sand, når alle køb er set igennem.
  */
-async function otherRenewingSubscriptions(env, emailHash, sessionId, productKey, ownSubscription) {
-  const found = [];
-  const unknown = [];
-  const { keys } = await env.VISITS.list({ prefix: `lic-email:${emailHash}:`, limit: 50 });
-  for (const { name } of keys) {
-    if (name.endsWith(`:${sessionId}`)) continue;
-    const key = await env.VISITS.get(name);
-    const rec = key ? JSON.parse((await env.VISITS.get(`lic:${key}`)) || 'null') : null;
-    const subId = rec && rec.stripe_subscription;
-    if (!subId || subId === ownSubscription || rec.product !== productKey) continue;
+async function findOtherRenewing(env, { emailHash, sessionId, productKey, subscription }, out, signal) {
+  let skipped = false;
+  const check = async (name) => {
+    if (name.endsWith(`:${sessionId}`)) return;
+    let subId;
     try {
-      const sub = await stripeGet(env, `subscriptions/${encodeURIComponent(subId)}`, AbortSignal.timeout(5000));
-      if (['active', 'trialing', 'past_due'].includes(sub.status) && !sub.cancel_at_period_end && !sub.cancel_at) found.push(subId);
+      const key = await env.VISITS.get(name);
+      const rec = key ? JSON.parse((await env.VISITS.get(`lic:${key}`)) || 'null') : null;
+      if (!rec || rec.product !== productKey) return;
+      subId = rec.stripe_subscription;
+    } catch { skipped = true; return; }
+    if (!subId || subId === subscription) return;
+    out.unknown.add(subId);
+    try {
+      const sub = await stripeGet(env, `subscriptions/${encodeURIComponent(subId)}`, signal);
+      if (['active', 'trialing', 'past_due'].includes(sub.status) && !sub.cancel_at_period_end && !sub.cancel_at) out.found.add(subId);
     } catch (e) {
-      if (!e || e.status !== 404) unknown.push(subId);
+      if (!e || e.status !== 404) return; // bliver stående som ukendt
     }
-  }
-  return { found, unknown };
+    out.unknown.delete(subId);
+  };
+  let cursor;
+  do {
+    const page = await env.VISITS.list({ prefix: `lic-email:${emailHash}:`, limit: 100, ...(cursor ? { cursor } : {}) });
+    // Fem ad gangen: hurtigere end ét, og under Cloudflares grænse for samtidige kald.
+    for (let i = 0; i < page.keys.length; i += 5) {
+      if (signal.aborted) return;
+      await Promise.all(page.keys.slice(i, i + 5).map(k => check(k.name)));
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor && !signal.aborted);
+  out.complete = !skipped && !cursor;
 }
 
-/** Giver Mads besked om et muligt dobbeltkøb. Må aldrig koste køberen leveringen. */
-async function alertDoubleSubscription(env, { emailHash, sessionId, productKey, subscription }) {
+/**
+ * Giver Mads besked om et muligt dobbeltkøb. Kaster aldrig: det må ikke koste
+ * køberen leveringen. Sand, når der intet var at melde, eller mailen er sendt.
+ */
+async function alertDoubleSubscription(env, order) {
+  const { sessionId, productKey, subscription } = order;
+  const out = { found: new Set(), unknown: new Set(), complete: false };
+  const abort = new AbortController();
+  let timer;
   try {
-    const { found, unknown } = await otherRenewingSubscriptions(env, emailHash, sessionId, productKey, subscription);
-    if (!found.length && !unknown.length) return;
-    await alertMads(env, 'Muligt dobbeltkøb',
-      `Checkout-session ${sessionId} (${productKey}) er betalt og leveret, og samme køber har købt produktet før. `
-      + (found.length ? `Abonnementer, der stadig fornyes: ${found.join(', ')}. ` : '')
-      + (unknown.length ? `Kunne ikke slås op hos Stripe: ${unknown.join(', ')}. ` : '')
+    const timeUp = new Promise(resolve => { timer = setTimeout(() => { resolve(); abort.abort(); }, DOUBLE_CHECK_MS); });
+    const search = findOtherRenewing(env, order, out, abort.signal)
+      .catch(e => console.error('dobbeltkøb-tjek fejlede', e && e.message));
+    await Promise.race([search, timeUp]);
+    if (!out.found.size && !out.unknown.size && out.complete) return true;
+    const text = `Checkout-session ${sessionId} (${productKey}) er betalt og leveret. `
+      + (out.found.size ? `Samme køber har abonnementer, der stadig fornyes: ${[...out.found].join(', ')}. ` : '')
+      + (out.unknown.size ? `Kunne ikke slås op hos Stripe: ${[...out.unknown].join(', ')}. ` : '')
+      + (out.complete ? '' : 'Tjekket blev ikke færdigt, så køberen kan have flere abonnementer. ')
       + 'Nyt køb: ' + (subscription || 'engangskøb (lifetime)') + '. '
       + (STRIPE_PRODUCTS[productKey].perSite ? 'Produktet sælges pr. website, så to kan være rigtigt. ' : '')
-      + 'Intet er opsagt eller refunderet.',
-      // Tak-side og webhook kan nå hertil samtidig: samme session = samme mail.
-      `dobbelt-${sessionId}`);
+      + 'Intet er opsagt eller refunderet.';
+    for (let i = 1; i <= DOUBLE_ALERT_TRIES; i++) {
+      // Tak-side, webhook og et genforsøg kan nå hertil for samme køb: samme session = samme mail.
+      if (await alertMads(env, 'Muligt dobbeltkøb', text, `dobbelt-${sessionId}`)) return true;
+      if (i < DOUBLE_ALERT_TRIES) await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    // Mailen kom ikke af sted: gem ordren, så næste levering af samme køb prøver igen.
+    await env.VISITS.put(`dobbelt-mangler:${sessionId}`, JSON.stringify(order), { expirationTtl: 30 * 86400 });
   } catch (e) {
-    // Kun en advarsel, så leveringen fortsætter, men fejlen skal kunne ses i loggen.
+    console.error('dobbeltkøb-tjek fejlede', e && e.message);
+  } finally {
+    clearTimeout(timer);
+  }
+  return false;
+}
+
+/** Prøver igen, hvis beskeden om et tidligere leveret køb ikke kom af sted. Kaster aldrig. */
+async function retryDoubleAlert(env, sessionId) {
+  try {
+    const missingKey = `dobbelt-mangler:${sessionId}`;
+    const order = await env.VISITS.get(missingKey);
+    if (order && await alertDoubleSubscription(env, JSON.parse(order))) await env.VISITS.delete(missingKey);
+  } catch (e) {
     console.error('dobbeltkøb-tjek fejlede', e && e.message);
   }
 }
@@ -5414,6 +5473,7 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
         try { await env.VISITS.put(ledgerKey, JSON.stringify(cached)); } catch {}
       }
       await clearFulfillmentPending(env, pendingKey);
+      if (cached.kind === 'license' && ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(retryDoubleAlert(env, sessionId));
       // KV er den eneste sandhed om hvad der kan hentes, og ledgeren er
       // permanent. Uden genberegningen ville en kunde, der betalte mens
       // filerne manglede, se "ikke tilgængelig" selv efter at de er lagt ind.
@@ -5455,7 +5515,6 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
   const pi = stripeId(s.payment_intent) || null;
   const invoice = stripeId(s.invoice) || null;
   let emailHash = null;
-  let firstDelivery = false;
 
   if (product.kind === 'donation') {
     // Intet at levere — Stripe viser selv takkebeskeden.
@@ -5467,8 +5526,7 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
       if (end) expiresAt = new Date((end + SUBSCRIPTION_GRACE_DAYS * 86400) * 1000).toISOString();
     }
     const key = await sessionDerivedId(env, 'lic', sessionId);
-    firstDelivery = !(await env.VISITS.get(`lic:${key}`));
-    if (firstDelivery) {
+    if (!(await env.VISITS.get(`lic:${key}`))) {
       await env.VISITS.put(`lic:${key}`, JSON.stringify({
         status: 'active', plan: productKey, product: productKey,
         max_devices: product.maxDevices * qty, created_at: now.toISOString(), expires_at: expiresAt,
@@ -5515,13 +5573,14 @@ async function fulfillStripeSession(env, sessionId, params, ctx) {
   result.emailed = product.kind === 'donation' ? true : (email ? await sendSaleEmail(env, email, result, sessionId, s.locale) : false);
   const source = orderSource(s, params);
   await env.VISITS.put(ledgerKey, JSON.stringify(Object.keys(source).length ? { ...result, source } : result));
-  await clearFulfillmentPending(env, pendingKey);
-  // Efter svaret til køberen: opslagene må ikke forsinke tak-siden.
-  if (firstDelivery && emailHash && product.subscription) {
+  // Hertil når hvert køb, også når et tidligere forsøg stoppede efter licensen:
+  // ledgeren ovenfor afgør det, ikke om licensen er ny. Der ventes aldrig på
+  // tjekket, så det kan hverken stoppe eller forsinke leveringen.
+  if (emailHash && product.subscription) {
     const alert = alertDoubleSubscription(env, { emailHash, sessionId, productKey, subscription: stripeId(s.subscription) || null });
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(alert);
-    else await alert;
   }
+  await clearFulfillmentPending(env, pendingKey);
   return result;
 }
 
