@@ -52,7 +52,7 @@ VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
 # Licensklienten (22/12-2026): Desktop 0.2.8 og CLI 0.2.9 aktiverer hos
 # mahope.tools; ældre versioner kan ikke bruge en ny nøgle. Siderne skal sige
 # fra hvilken version, og den gamle indrømmelse må ikke komme tilbage.
-DESKTOP_VERSION = "0.2.8"
+DESKTOP_VERSION = "0.2.9"
 OLD_LICENSE_CLAIMS = (
     "version 0.2.7",
     "previous licence provider",
@@ -89,7 +89,7 @@ PUBLIC_CHECKS = (
             "the licence key, a stable device id and the product identifier deskuptime-pro",
             "and receives the licence status",
             "to mahope.tools over https when you enter the key",
-            "current version 0.2.8",
+            "current version 0.2.9",
             "version 0.2.8 and later activate the key with mahope.tools, and so does the cli from version 0.2.9",
             "if you use the cli from npm, you need 0.2.9 or later",
             "macos / linux, needs node 24+",
@@ -110,7 +110,7 @@ PUBLIC_CHECKS = (
             "licensnøglen, et stabilt device-id og produktidentifieren deskuptime-pro",
             "og modtager licensstatus",
             "til mahope.tools over https når du indtaster nøglen",
-            "nuværende version 0.2.8",
+            "nuværende version 0.2.9",
             "fra version 0.2.8 aktiverer appen nøglen hos mahope.tools, og det gør cli'en også fra version 0.2.9",
             "bruger du cli'en fra npm, skal den også være 0.2.9 eller nyere",
             "macos / linux, kræver node 24+",
@@ -928,7 +928,7 @@ def self_test() -> int:
             relative, body + f"<p>{probe}</p>", forbidden, required)) for probe in OLD_LICENSE_PROBES]
         scenarios += [(f"{relative} med {what}", check_desktop_links({relative: body + stale})) for what, stale in (
             ("et link til desktop-v0.2.7", "releases/download/desktop-v0.2.7/x.zip"),
-            ("et gammelt filnavn", "desktop-v0.2.8/DeskUptime_0.2.7_x64-setup.exe"))]
+            ("et gammelt filnavn", "desktop-v0.2.9/DeskUptime_0.2.7_x64-setup.exe"))]
 
     # Positiv kontrol: de rigtige filer skal være grønne, ellers er porten
     # grøn fordi den intet kan.
