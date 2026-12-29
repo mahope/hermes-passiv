@@ -1,0 +1,99 @@
+name: tilbagerulning-proeve
+
+# Midlertidig. Beviser tilbagerulningen på et tomt testprojekt uden eget domæne og uden data.
+# Projektnavnet står fast i hver kommando, så de rigtige sider ikke kan rammes.
+# Ligger kun på denne gren og flettes ikke.
+
+on:
+  push:
+    branches: [proeve/tilbagerulning]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tilbagerulning-proeve
+  cancel-in-progress: false
+
+env:
+  GOD: '1111111111111111111111111111111111111111'
+  ROED: '2222222222222222222222222222222222222222'
+  SIDE: https://hermes-hurtig-proeve.pages.dev
+
+jobs:
+  proeve:
+    if: github.repository == 'mahope/hermes-passiv'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lav to små udgaver, begge med en worker
+        run: |
+          set -euo pipefail
+          for udgave in god roed; do
+            mkdir -p "$RUNNER_TEMP/$udgave"
+            echo "side:$udgave" > "$RUNNER_TEMP/$udgave/index.html"
+            echo "export default { async fetch(r, env) { return new URL(r.url).pathname === '/version' ? new Response('worker:$udgave') : env.ASSETS.fetch(r); } };" > "$RUNNER_TEMP/$udgave/_worker.js"
+          done
+          cat > "$RUNNER_TEMP/vent.sh" <<'EOF'
+          # vent.sh <udgave>: begge dele skal svare med udgaven tre gange i træk inden for 90 s
+          # (eller det antal sekunder, der står som andet argument)
+          start=$SECONDS; ens=0
+          while [ $((SECONDS - start)) -lt "${2:-90}" ]; do
+            a=$(curl -s -m 10 "$SIDE/?n=$RANDOM" || true); b=$(curl -s -m 10 "$SIDE/version?n=$RANDOM" || true)
+            if [ "$a" = "side:$1" ] && [ "$b" = "worker:$1" ]; then ens=$((ens + 1)); else ens=0; fi
+            if [ "$ens" = 3 ]; then echo "$1 i drift efter $((SECONDS - start)) s"; exit 0; fi
+            sleep 1
+          done
+          echo "$1 kom ikke i drift"; exit 1
+          EOF
+
+      # Fejler, hvis projektet allerede findes. Mangler nøglen adgang, stopper næste trin.
+      - name: Opret testprojektet
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create hermes-hurtig-proeve --production-branch main
+
+      - name: Udgiv den gode udgave
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ${{ runner.temp }}/god --project-name hermes-hurtig-proeve --branch main --commit-hash ${{ env.GOD }} --commit-dirty=true
+
+      # Et helt nyt pages.dev-navn kan være flere minutter om at svare.
+      - run: bash "$RUNNER_TEMP/vent.sh" god 300
+
+      - name: Udgiv den røde udgave
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ${{ runner.temp }}/roed --project-name hermes-hurtig-proeve --branch main --commit-hash ${{ env.ROED }} --commit-dirty=true
+
+      - run: bash "$RUNNER_TEMP/vent.sh" roed
+
+      - name: Rul tilbage, og bevis det udefra
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          rul() { python3 tools/fast_lane.py rollback --repo mahope/hermes-passiv --project hermes-hurtig-proeve "$@"; }
+          echo "1. Uden en godkendt tidligere udgave skal den fejle og intet ændre"
+          if rul --bad-sha "$ROED" --green-sha 3333333333333333333333333333333333333333 2> "$RUNNER_TEMP/foerste.txt"; then exit 1; fi
+          grep "ingen tidligere udgave er godkendt" "$RUNNER_TEMP/foerste.txt"
+          bash "$RUNNER_TEMP/vent.sh" roed
+          echo "2. Med en godkendt udgave skal den rulle tilbage"
+          start=$SECONDS
+          rul --bad-sha "$ROED" --green-sha "$GOD"
+          bash "$RUNNER_TEMP/vent.sh" god
+          echo "tilbage på $((SECONDS - start)) s i alt"
+          echo "3. Anden gang er der intet at gøre"
+          rul --bad-sha "$ROED" --green-sha "$GOD" | tee "$RUNNER_TEMP/anden.txt"
+          grep -q "intet at rulle tilbage" "$RUNNER_TEMP/anden.txt"
+          bash "$RUNNER_TEMP/vent.sh" god
