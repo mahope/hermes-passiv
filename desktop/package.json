@@ -86,7 +86,7 @@
   },
   "overrides": {
     "http-cache-semantics": "^4.3.0",
-    "tar": "~8.1.12",
+    "tar": "~8.2.1",
     "minimatch@^9": "^11.0.22",
     "minimatch@^10": "^11.0.22"
   },
